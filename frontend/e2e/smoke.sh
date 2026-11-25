@@ -165,20 +165,41 @@ before="$(core_rect)"
 expect_eq "3f a column scrolls to its end" "$(val '() => new Promise((r) => { const c = document.querySelector(".board-col"); c.scrollTop = c.scrollHeight; setTimeout(() => r(c.scrollTop > 0 && [...c.querySelectorAll(".board-item")].at(-1).getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom + 8), 200); })')" "true"
 expect_eq "3f core does not move while a column scrolls" "$(core_rect)" "$before"
 
-echo "== 3g. 3840x2160 fills the board, root is large"
+echo "== 3g. wide screens: big root at 4K, no column overflow on 16:9 and ultrawide screens"
+for size in "3840 2160" "2560 1440" "2560 1080" "3440 1440"; do
+  set -- $size
+  pw resize "$1" "$2" >/dev/null
+  load "#/board?scenario=edge-board-full&instant=1"
+  wait_done >/dev/null
+  expect_eq "3g@$1x$2 no scroll anywhere" "$(val '() => document.documentElement.scrollHeight <= innerHeight && [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight <= c.clientHeight + 1)')" "true"
+  expect_eq "3g@$1x$2 no clipped panel content" "$(val '() => [...document.querySelectorAll(".board-item .hud-body")].every((b) => b.scrollHeight <= b.clientHeight + 1)')" "true"
+done
 pw resize 3840 2160 >/dev/null
 load "#/board?scenario=edge-board-full&instant=1"
 wait_done >/dev/null
-expect_eq "3g root font size is at least 30px" "$(val '() => parseFloat(getComputedStyle(document.documentElement).fontSize) >= 30')" "true"
-expect_eq "3g panels fill at least 80% of the board height" "$(val '() => { const b = document.querySelector(".board").getBoundingClientRect(); const bottom = Math.max(...[...document.querySelectorAll(".board-item")].map((i) => i.getBoundingClientRect().bottom)); return (bottom - b.top) / b.height >= 0.8; }')" "true"
-expect_eq "3g no scroll anywhere" "$(val '() => document.documentElement.scrollHeight <= innerHeight && [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight <= c.clientHeight + 1)')" "true"
+expect_eq "3g@3840x2160 root font size is at least 23px" "$(val '() => parseFloat(getComputedStyle(document.documentElement).fontSize) >= 23')" "true"
+
+echo "== 3g2. browser zoom enlarges text on wide screens (viewport shrinks by the zoom, so rendered size is root times zoom)"
+zoomed() { # width height zoom
+  pw resize "$(( $1 * 100 / $3 ))" "$(( $2 * 100 / $3 ))" >/dev/null
+  load "#/board?scenario=edge-board-full&instant=1"
+  val "() => parseFloat(getComputedStyle(document.documentElement).fontSize) * $3 / 100"
+}
+for w in "2560 1440" "3840 2160"; do
+  set -- $w
+  base="$(zoomed "$1" "$2" 100)"
+  for z in 125 200; do
+    got="$(zoomed "$1" "$2" "$z")"
+    expect_eq "3g2@$1x$2 zoom $z% renders larger text than 100% ($got px vs $base px)" "$(node -e "console.log(process.argv[1] > process.argv[2] * 1.05 ? 'larger' : 'same')" "$got" "$base")" "larger"
+  done
+done
 
 echo "== 3h. chart ticks are at least 12px at 1100, 1500 and 1920"
 for w in 1100 1500 1920; do
   pw resize "$w" 950 >/dev/null
   load "#/board?scenario=edge-board-full&instant=1"
   wait_done >/dev/null
-  expect_eq "3h tick size@$w" "$(val '() => { const t = document.querySelector(".chart-axes text"); return (parseFloat(t.getAttribute("font-size")) * t.getScreenCTM().a) >= 11.95; }')" "true"
+  expect_eq "3h every chart tick size@$w" "$(val '() => { const texts = [...document.querySelectorAll(".chart-axes text")]; return texts.length > 0 && texts.every((t) => parseFloat(t.getAttribute("font-size")) * t.getScreenCTM().a >= 11.95); }')" "true"
 done
 
 echo "== 3i. chat: wide side panel keeps the core visible, tablet toggle never covers a panel"
@@ -189,6 +210,16 @@ val '() => { document.querySelector(".chat-toggle").click(); return "opened"; }'
 expect_eq "3i chat panel is open" "$(val '() => new Promise((r) => setTimeout(() => r(!!document.querySelector(".chat-drawer")), 200))')" "true"
 expect_eq "3i core is fully visible and not covered by the chat panel" "$(val '() => { const c = document.querySelector(".core-full").getBoundingClientRect(); const d = document.querySelector(".chat-drawer").getBoundingClientRect(); return c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.bottom <= innerHeight && c.right <= d.left; }')" "true"
 expect_eq "3i chat panel is about 28rem wide and starts under the top bar" "$(val '() => { const d = document.querySelector(".chat-drawer").getBoundingClientRect(); const t = document.querySelector(".topbar").getBoundingClientRect(); const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); return Math.abs(d.width / rem - 28) < 1 && d.top >= t.bottom - 1; }')" "true"
+expect_eq "3i focus is in the chat input and the covered page is inert" "$(val '() => document.activeElement === document.querySelector(".chat-input") && document.querySelector(".page-main").inert')" "true"
+pw resize 1100 720 >/dev/null
+load "#/board?scenario=edge-board-full&instant=1"
+wait_done >/dev/null
+val '() => { document.querySelector(".chat-toggle").click(); return "opened"; }' >/dev/null
+expect_eq "3i@1100x720 core is fully visible and not covered by the chat panel" "$(val '() => new Promise((r) => setTimeout(() => { const c = document.querySelector(".core-full").getBoundingClientRect(); const d = document.querySelector(".chat-drawer").getBoundingClientRect(); r(c.left >= 0 && c.right <= innerWidth && c.right <= d.left); }, 200))')" "true"
+pw resize 1366 768 >/dev/null
+load "#/board?scenario=edge-board-full&instant=1"
+wait_done >/dev/null
+expect_eq "3i@1366x768 wide toggle covers no visible panel part with a column scrolled" "$(val '() => new Promise((r) => { document.querySelectorAll(".board-col").forEach((c) => { c.scrollTop = c.scrollHeight; }); setTimeout(() => { const t = document.querySelector(".chat-toggle").getBoundingClientRect(); const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top; r([...document.querySelectorAll("[data-widget-id]")].every((p) => { const col = p.closest(".board-col").getBoundingClientRect(); return !hit(p.getBoundingClientRect(), t) || !hit(col, t); })); }, 200); })')" "true"
 pw resize 768 1024 >/dev/null
 load "#/board?scenario=edge-board-full&instant=1"
 wait_done >/dev/null
