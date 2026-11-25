@@ -708,6 +708,10 @@ Primitives named in the goal prompt, decided one by one (Design call):
 | `project_status`: name, status, blockers[], next?, last_commit?, risks[]?, milestones[{name, due?, status}]? | facts, rows, chips | projects |
 | `career_progress`: target, week, skills[{name, done, total}] | value, meter | career |
 | `work_timeline`: items[{when, title, detail?}] | timeline | projects |
+| `facts`: items[{label, value}] | facts | core |
+| `note`: text, tone? | text | core |
+| `list`: items[{text, detail?, tone?, source_ref?}] | rows | core |
+| `timeline`: items[{when, title, detail?, tone?}] | timeline | core |
 | `learning_roadmap`: target, week, weeks[{week, theme, status}], next[{topic, why, source_ref}]? | timeline, rows | career |
 | `standup`: yesterday[{text, source_ref}], today[{text, source_ref}], blockers[{text, source_ref}]? | rows, chips | projects |
 | `alert` (server-made): level, text, view? | alert | core |
@@ -739,6 +743,10 @@ Primitives named in the goal prompt, decided one by one (Design call):
 | career_progress | week | integer 1 to 16 | yes |
 | career_progress | skills | list (max 10) of {name: string (60), done: integer, total: integer} | yes |
 | work_timeline | items | list (max 30) of {when: string (40), title: string (80), detail: string (400), optional} | yes |
+| facts | items | list (max 12) of {label: string (40), value: string (80)} | yes |
+| note | text / tone | string (400) / tone word | text |
+| list | items | list (max 12) of {text: string (80), detail: string (400), tone: tone word, source_ref: string (200), all but text optional} | yes |
+| timeline | items | list (max 30) of {when: string (40), title: string (80), detail: string (400), tone: tone word, the last two optional} | yes |
 | learning_roadmap | target / week | string (60) / integer 1 to 16 | yes |
 | learning_roadmap | weeks | list (max 16) of {week: integer, theme: string (80), status: one of done, current, next, later} | yes |
 | learning_roadmap | next | list (max 3) of {topic: string (80), why: string (400), source_ref: string (200)} | no |
@@ -755,7 +763,8 @@ Primitives named in the goal prompt, decided one by one (Design call):
 | Pack | Goal-prompt widget | Friday widget | Fields | Blocks | Layer |
 |---|---|---|---|---|---|
 | Core | Stat, Chart, Table, Task List, Progress | `stat`, `chart`, `table`, `task_list`, `progress` | see the field table | as above | L8 |
-| Core | Timeline | `work_timeline` stands in for it; its fields are generic. A separate core `timeline` widget is added when a second module needs a timeline that is not about work. | when, title, detail? | timeline | L9 |
+| Core | general discussion widgets (Design call) | `facts`, `note`, `list`, `timeline`, so the assistant can put a topic on the board without a module; caps never exceed the block caps they expand into | see the field table | facts, text, rows, timeline | L8 |
+| Core | Timeline | the general `timeline` widget covers it; `work_timeline` remains the projects one. | when, title, detail?, tone? | timeline | L8 |
 | Jira | Ticket | `jira_ticket` | key, summary, status, priority, assignee, updated, url? | facts, person, chips | L14 |
 | Jira | Blockers | `jira_attention` stands in for it: a ticket list with a reason per row (blocked, assigned, mentioned, due) | items[{key, summary, status, priority, reason}] | rows, chips, person | L14 |
 | Jira | Sprint | `sprint` | name, goal?, start, end, columns[{status, items[{key, summary}]}] | facts, kanban | L14 |
