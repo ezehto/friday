@@ -1446,6 +1446,198 @@
           }
         ]
       }
+    },
+    {
+      "widget": {
+        "type": "facts",
+        "title": "Release facts",
+        "items": [
+          {
+            "label": "Release",
+            "value": "Orchard 2.4.0"
+          },
+          {
+            "label": "Staging soak",
+            "value": "Three days, no errors"
+          },
+          {
+            "label": "Owner",
+            "value": "Mina Okafor"
+          },
+          {
+            "label": "Rollback",
+            "value": "Tag 2.3.9, about ten minutes"
+          }
+        ]
+      },
+      "envelope": {
+        "widget_id": "w-facts",
+        "source": "sample",
+        "as_of": "2026-11-24T08:40:00Z",
+        "data_class": "work",
+        "title": "Release facts",
+        "blocks": [
+          {
+            "kind": "facts",
+            "items": [
+              {
+                "label": "Release",
+                "value": "Orchard 2.4.0"
+              },
+              {
+                "label": "Staging soak",
+                "value": "Three days, no errors"
+              },
+              {
+                "label": "Owner",
+                "value": "Mina Okafor"
+              },
+              {
+                "label": "Rollback",
+                "value": "Tag 2.3.9, about ten minutes"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "widget": {
+        "type": "note",
+        "title": "Where this stands",
+        "text": "The release is ready on paper, but the soak window ends Friday. Shipping Thursday saves a day and leaves no time to watch the first deploys.",
+        "tone": "attention"
+      },
+      "envelope": {
+        "widget_id": "w-note",
+        "source": "sample",
+        "as_of": "2026-11-24T08:40:00Z",
+        "data_class": "work",
+        "title": "Where this stands",
+        "blocks": [
+          {
+            "kind": "text",
+            "text": "The release is ready on paper, but the soak window ends Friday. Shipping Thursday saves a day and leaves no time to watch the first deploys.",
+            "tone": "attention"
+          }
+        ]
+      }
+    },
+    {
+      "widget": {
+        "type": "list",
+        "title": "What to weigh",
+        "items": [
+          {
+            "text": "Soak window is clean so far",
+            "detail": "Staging shows no retry errors since the candidate was tagged.",
+            "tone": "good"
+          },
+          {
+            "text": "Two reviewers are away Friday",
+            "detail": "A Friday release would have one on-call reviewer instead of three.",
+            "tone": "attention",
+            "source_ref": "notes/orchard-release-2.4"
+          },
+          {
+            "text": "Docs update is not merged",
+            "tone": "bad"
+          }
+        ]
+      },
+      "envelope": {
+        "widget_id": "w-list",
+        "source": "sample",
+        "as_of": "2026-11-24T08:40:00Z",
+        "data_class": "work",
+        "title": "What to weigh",
+        "blocks": [
+          {
+            "kind": "rows",
+            "items": [
+              {
+                "label": "Soak window is clean so far",
+                "detail": "Staging shows no retry errors since the candidate was tagged.",
+                "tone": "good"
+              },
+              {
+                "label": "Two reviewers are away Friday",
+                "detail": "A Friday release would have one on-call reviewer instead of three.",
+                "tone": "attention",
+                "source_ref": "notes/orchard-release-2.4"
+              },
+              {
+                "label": "Docs update is not merged",
+                "tone": "bad"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "widget": {
+        "type": "timeline",
+        "title": "Proposed plan",
+        "items": [
+          {
+            "when": "Wed 10:00",
+            "title": "Freeze the release branch",
+            "tone": "neutral"
+          },
+          {
+            "when": "Thu 14:00",
+            "title": "Final staging check",
+            "detail": "Run the retry scenarios once more.",
+            "tone": "good"
+          },
+          {
+            "when": "Fri 09:00",
+            "title": "Soak window ends"
+          },
+          {
+            "when": "Mon 10:00",
+            "title": "Ship to production",
+            "detail": "Proposed date, after the weekend watch.",
+            "tone": "attention"
+          }
+        ]
+      },
+      "envelope": {
+        "widget_id": "w-timeline",
+        "source": "sample",
+        "as_of": "2026-11-24T08:40:00Z",
+        "data_class": "work",
+        "title": "Proposed plan",
+        "blocks": [
+          {
+            "kind": "timeline",
+            "items": [
+              {
+                "when": "Wed 10:00",
+                "title": "Freeze the release branch",
+                "tone": "neutral"
+              },
+              {
+                "when": "Thu 14:00",
+                "title": "Final staging check",
+                "detail": "Run the retry scenarios once more.",
+                "tone": "good"
+              },
+              {
+                "when": "Fri 09:00",
+                "title": "Soak window ends"
+              },
+              {
+                "when": "Mon 10:00",
+                "title": "Ship to production",
+                "detail": "Proposed date, after the weekend watch.",
+                "tone": "attention"
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

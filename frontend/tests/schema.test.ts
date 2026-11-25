@@ -67,8 +67,38 @@ describe("schema contract", () => {
     ["standup", { yesterday: [], today: [] }, "today", "none"],
     ["alert", { level: "good", text: "a" }, "level", "warning"],
     ["task_queue", { items: [] }, "items", "none"],
+    ["facts", { items: [] }, "items", "none"],
+    ["note", { text: "a" }, "tone", "loud"],
+    ["list", { items: [] }, "items", "none"],
+    ["timeline", { items: [] }, "items", "none"],
     ["claude_run", { run_id: "r", repo: "a", mode: "ask", status: "done" }, "mode", "chat"],
   ];
+  // [widget, widget item field or null for the widget itself, block, block item field or null]
+  const capPairs: [string, string | null, string, string | null][] = [
+    ["facts", null, "facts", null], ["facts", "label", "facts", "label"], ["facts", "value", "facts", "value"],
+    ["note", "text", "text", "text"],
+    ["list", null, "rows", null], ["list", "text", "rows", "label"], ["list", "detail", "rows", "detail"], ["list", "source_ref", "rows", "source_ref"],
+    ["timeline", null, "timeline", null], ["timeline", "when", "timeline", "when"], ["timeline", "title", "timeline", "title"], ["timeline", "detail", "timeline", "detail"],
+  ];
+  it.each(capPairs)("widget %s %s stays within block %s %s", (widget, wField, block, bField) => {
+    const cap = (file: string, field: string | null) => {
+      const s = read(file);
+      const node = field === null ? s.properties.items : (s.properties.items?.items ?? s).properties[field];
+      return (field === null ? node.maxItems : node.maxLength) as number;
+    };
+    expect(cap(`schema/widgets/${widget}.schema.json`, wField)).toBeLessThanOrEqual(cap(`schema/blocks/${block}.schema.json`, bField));
+  });
+
+  it.each([
+    ["facts", { items: [{ label: "a" }] }],
+    ["list", { items: [{ detail: "d" }] }],
+    ["timeline", { items: [{ title: "t" }] }],
+    ["timeline", { items: [{ when: "Mon" }] }],
+    ["note", {}],
+  ])("%s: an item missing a required field fails", (type, w) => {
+    expect(validateAgainst(WIDGET, { type, ...w })).not.toEqual([]);
+  });
+
   it.each(widgetCases)("%s: a valid widget passes and a wrong %s fails", (type, base, field, bad) => {
     expect(validateAgainst(WIDGET, { type, ...base })).toEqual([]);
     expect(validateAgainst(WIDGET, { type, ...base, [field]: bad }).join("\n")).toContain(`/${field}`);

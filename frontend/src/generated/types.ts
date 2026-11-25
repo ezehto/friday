@@ -53,7 +53,11 @@ export type Widget =
   | SprintBurndownWidget
   | ScheduleWidget
   | MeetingWidget
-  | FocusTimeWidget;
+  | FocusTimeWidget
+  | FactsWidget
+  | NoteWidget
+  | ListWidget
+  | TimelineWidget;
 /**
  * This interface was referenced by `ClaudeRunWidget`'s JSON-Schema
  * via the `definition` "RunStatus".
@@ -637,6 +641,49 @@ export interface FocusTimeWidget {
     label: string;
   }[];
   total_minutes: number;
+}
+export interface FactsWidget {
+  type: "facts";
+  title?: string;
+  /**
+   * @maxItems 12
+   */
+  items: {
+    label: string;
+    value: string;
+  }[];
+}
+export interface NoteWidget {
+  type: "note";
+  title?: string;
+  text: string;
+  tone?: Tone;
+}
+export interface ListWidget {
+  type: "list";
+  title?: string;
+  /**
+   * @maxItems 12
+   */
+  items: {
+    text: string;
+    detail?: string;
+    tone?: Tone;
+    source_ref?: string;
+  }[];
+}
+export interface TimelineWidget {
+  type: "timeline";
+  title?: string;
+  /**
+   * @maxItems 30
+   */
+  items: {
+    when: string;
+    title: string;
+    detail?: string;
+    tone?: Tone;
+  }[];
 }
 /**
  * This interface was referenced by `Friday`'s JSON-Schema

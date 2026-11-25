@@ -38,7 +38,7 @@ const samples = samplesJson as SampleSet;
 
 const PACKS = FIXED.styleGuide.packs;
 const PACK_TYPES: [string, string[]][] = [
-  [PACKS.core, ["stat", "chart", "table", "task_list", "progress", "daily_focus"]],
+  [PACKS.core, ["stat", "chart", "table", "task_list", "progress", "daily_focus", "facts", "note", "list", "timeline"]],
   [PACKS.projects, ["project_status", "work_timeline", "standup"]],
   [PACKS.career, ["career_progress", "learning_roadmap"]],
   [PACKS.server, ["alert", "task_queue", "claude_run"]],

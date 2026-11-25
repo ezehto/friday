@@ -25,5 +25,9 @@ export const RECIPE_BLOCKS: Record<Widget["type"], Recipe> = {
   sprint_burndown: [{ kind: "chart" }],
   schedule: [{ kind: "timeline" }],
   meeting: [{ kind: "facts" }, { kind: "person" }],
+  facts: [{ kind: "facts" }],
+  note: [{ kind: "text" }],
+  list: [{ kind: "rows" }],
+  timeline: [{ kind: "timeline" }],
   focus_time: [{ kind: "timeline" }, { kind: "meter" }],
 };
