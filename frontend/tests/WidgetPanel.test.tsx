@@ -90,3 +90,10 @@ test("a sample envelope puts the sample text in the label and shows no sample ch
   expect(container.querySelector(".hud-kicker")?.textContent).toBe(`${FIXED.stamps.sample} //`);
   expect(container.textContent?.match(/Sample data/g)).toHaveLength(1);
 });
+
+test("the title heading comes before the source line in the DOM and the separator is hidden", () => {
+  const { container } = panel({ source: "git" });
+  const heading = container.querySelector(".hud-title")!;
+  expect(heading.compareDocumentPosition(container.querySelector(".hud-top")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(container.querySelector(".hud-kicker [aria-hidden]")?.textContent).toBe(` ${FIXED.kickerSeparator}`);
+});

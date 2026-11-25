@@ -115,6 +115,7 @@ export const FIXED = {
     attach: "claude attach ",
     option: (n: number): string => `Session ${n}`,
   },
+  kickerSeparator: "//",
   tagline: "Quiet help, close at hand.",
   motionLabel: "Reduce motion",
   chartOther: "Other",

@@ -66,27 +66,33 @@ function useLeaving(board: WidgetEnvelope[]): { items: WidgetEnvelope[]; leaving
 }
 
 function Column(props: { name: string; items: WidgetEnvelope[]; indexes: number[]; now: string; leaving: Set<string> }) {
+  // Two stacks per side: with 7 or more panels each stack is its own column, otherwise CSS dissolves them.
+  const stacks = [0, 1].map((s) => props.items.map((envelope, i) => ({ envelope, i })).filter(({ i }) => i % 2 === s));
   return (
     <div className={`board-col board-col-${props.name}`}>
-      {props.items.map((envelope, i) => {
-        const gone = envelope ? props.leaving.has(envelope.widget_id) : false;
-        return (
-          // order keeps board order when the columns collapse into one; --i staggers the entry.
-          <div
-            key={envelope?.widget_id ?? `bad-${props.indexes[i]}`}
-            className="board-item"
-            data-flip={envelope?.widget_id}
-            data-leaving={gone ? "" : undefined}
-            aria-hidden={gone ? true : undefined}
-            inert={gone}
-            style={{ order: props.indexes[i], "--i": props.indexes[i] } as CSSProperties}
-          >
-            <PanelBoundary>
-              <WidgetPanel envelope={envelope} now={props.now} headingLevel={2} />
-            </PanelBoundary>
-          </div>
-        );
-      })}
+      {stacks.map((stack, s) => (
+        <div key={s} className="board-stack">
+          {stack.map(({ envelope, i }) => {
+            const gone = envelope ? props.leaving.has(envelope.widget_id) : false;
+            return (
+              // order keeps board order when the stacks dissolve into one column; --i staggers the entry.
+              <div
+                key={envelope?.widget_id ?? `bad-${props.indexes[i]}`}
+                className="board-item"
+                data-flip={envelope?.widget_id}
+                data-leaving={gone ? "" : undefined}
+                aria-hidden={gone ? true : undefined}
+                inert={gone}
+                style={{ order: props.indexes[i], "--i": props.indexes[i] } as CSSProperties}
+              >
+                <PanelBoundary>
+                  <WidgetPanel envelope={envelope} now={props.now} headingLevel={2} />
+                </PanelBoundary>
+              </div>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }
