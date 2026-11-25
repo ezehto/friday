@@ -327,7 +327,9 @@ html[data-instant] .hud-frame { animation: none; }
 .block-text:not([data-tone]) { grid-template-columns: 1fr; }
 
 .block-chips ul { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.7rem; border: 1px solid var(--line-panel-border); border-radius: 999px; }
+.chip { display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; padding: 0.2rem 0.7rem; border: 1px solid var(--line-panel-border); border-radius: 999px; }
+/* A chip label stays on one line (a date must not split at its hyphens); one longer than the panel is cut with an ellipsis. */
+.chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .fact { display: grid; grid-template-columns: minmax(6rem, 10rem) 1fr; gap: 0.75rem; padding: 0.4rem 0; border-bottom: 1px solid var(--line-blueprint); }
 .fact dt { color: var(--text-muted); }
@@ -444,7 +446,7 @@ html[data-instant] .hud-frame { animation: none; }
   /* One fixed row: the core never moves with panel content or the note. */
   .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1.5rem; }
   /* Up to 6 panels: one narrow column per side (about 23% each), so the centre is wide. */
-  .board[data-cols="1"] { grid-template-columns: minmax(15rem, 23%) minmax(18rem, 1fr) minmax(15rem, 23%); }
+  .board[data-cols="1"] { grid-template-columns: minmax(18rem, 23%) minmax(26rem, 1fr) minmax(18rem, 23%); }
   /* Each side is a grid; rows share the column height, so a row is as tall as its tallest panel up to an equal share (3 rows: a third each). */
   .board-col { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(10rem, auto); align-content: start; gap: 1rem; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px; }
   /* A panel is as tall as its content up to its row; past that its body scrolls, so the page and the grid do not. */
@@ -619,6 +621,11 @@ html[data-instant] .hud-frame { animation: none; }
 .facts { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); gap: 0.3rem 0.75rem; margin: 0 0 0.75rem; }
 .facts dt { color: var(--text-muted); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
+/* A narrow panel stacks the label above its value. The panel body is the container, so this follows the panel, not the window. */
+.hud-body { container-type: inline-size; }
+@container (max-width: 15rem) {
+  .fact, .facts { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+}
 
 /* Transitions between states (Task 24a). Everything here sits in no-preference blocks, so reduced
    motion shows the final state at once. Only opacity, transform, stroke-dashoffset and colour move. */
