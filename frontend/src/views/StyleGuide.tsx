@@ -164,10 +164,10 @@ function MotionSpecimen() {
 }
 
 const SCALE_ROWS: [string, string, string, string][] = [
-  ["768 to 1099 px", "15 px at 768, easing up", "11 to 14 rem, sticky, left column", "One widget column, page scrolls"],
-  ["1100 to 1919 px", "15.3 px up to 16 px", "15 to 20 rem, centred", "1 column per side up to 6 widgets, 2 from 7"],
-  ["1920 px", "16 px (reference)", "20 rem", "12 widgets fit 1920 by 950, no scroll"],
-  ["1920 to 3840 px", "16 px up to 22.4 px (1.4x, capped)", "20 rem, grows with the root", "Same board as 1920, only bigger"],
+  ["768 to 1099 px", "15 px floor", "11 to 14 rem, sticky, left column", "One widget column at natural height, page scrolls, chat is a bottom sheet (45 vh)"],
+  ["1100 px up to about 1800 px", "15 px floor", "15 to 20 rem, centred", "1 column per side up to 6 widgets, 2 from 7; each side scrolls when its panels are taller; chat is a 28 rem side panel"],
+  ["1920 by 950 px", "16 px (reference)", "20 rem", "12 widgets fit with no scroll"],
+  ["Larger", "Tighter of width over 1920 and height over 950, times 16 px, capped at 32 px", "20 rem, grows with the root", "3840 by 2160 looks like 1920 by 1080, twice the size"],
 ];
 
 function ScalingSection() {
@@ -181,7 +181,7 @@ function ScalingSection() {
   return (
     <section className="sg-section" aria-labelledby="sg-scaling">
       <h2 id="sg-scaling" className="sg-section-title">Breakpoints and scaling</h2>
-      <p>The root font size is fluid, so every rem size grows and shrinks together. Layout changes at 768 px (tablet) and 1100 px (wide board) and are written in px because they read the window. The board falls back from 2 columns to 1 per side below 91 rem of board width, so browser zoom reflows the panels in steps.</p>
+      <p>The root font size follows the tighter fit of window width and height, so every rem size grows and shrinks together and body text never drops under 14 px. Layout changes at 48 em (768 px, tablet) and 68.75 em (1100 px, wide board); they are in em so a larger browser default size moves them up with the layout. The board falls back from 2 columns to 1 per side below 91 rem of board width. Above about 1800 CSS px the root follows the window, so browser zoom reflows the layout instead of enlarging it; below that zoom scales everything.</p>
       <p className="label" role="status">This window: {live.w} px wide, root {live.root.toFixed(1)} px</p>
       <div className="block-table sg-scale">
         <table>
