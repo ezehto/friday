@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactElement } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import type { ChartBlock as ChartBlockData } from "../generated/types";
 import { formatNumber } from "../lib/format";
 import { Empty } from "./Empty";
@@ -6,32 +6,52 @@ import { donutSlices, safe, scale, xCategories, yDomain } from "./chartMath";
 
 const W = 320;
 const H = 160;
-const PAD = { l: 44, r: 8, t: 8, b: 22 };
+type Pad = { l: number; r: number; t: number; b: number };
+const rootPx = (): number => (typeof document === "undefined" ? 16 : parseFloat(getComputedStyle(document.documentElement).fontSize) || 16);
+
+/** Tick size in viewBox units so it renders at 0.8 rem and never under 12px, whatever scale the panel draws the chart at. */
+function useTick(svg: { current: SVGSVGElement | null }, active: boolean): { fs: number; pad: Pad } {
+  const [scale, setScale] = useState(0);
+  useLayoutEffect(() => {
+    const el = svg.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const read = (): void => {
+      const r = el.getBoundingClientRect();
+      setScale(Math.min(r.width / W, r.height / H));
+    };
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [svg, active]);
+  const fs = scale > 0 ? Math.min(40, Math.max(12, rootPx() * 0.8) / scale) : 11;
+  return { fs, pad: { l: Math.max(44, Math.round(fs * 3.6)), r: 8, t: 8, b: Math.max(22, Math.round(fs * 2)) } };
+}
 const color = (i: number) => `var(--series-${(i % 5) + 1})`;
 const n = (v: number) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : 0);
 
 type Series = ChartBlockData["series"];
 
-function Axes({ y0, y1, cats, base }: { y0: number; y1: number; cats: string[]; base: number }): ReactElement {
+function Axes({ y0, y1, cats, base, fs, PAD }: { y0: number; y1: number; cats: string[]; base: number; fs: number; PAD: Pad }): ReactElement {
   const top = PAD.t;
   const bottom = H - PAD.b;
   return (
     <g className="chart-axes">
       <line x1={PAD.l} x2={W - PAD.r} y1={n(base)} y2={n(base)} stroke="var(--line-panel-border)" />
       <line x1={PAD.l} x2={PAD.l} y1={top} y2={bottom} stroke="var(--line-blueprint)" />
-      <text x={PAD.l - 4} y={top + 8} textAnchor="end" fill="var(--text-muted)" fontSize="11">{formatNumber(y1)}</text>
-      <text x={PAD.l - 4} y={bottom} textAnchor="end" fill="var(--text-muted)" fontSize="11">{formatNumber(y0)}</text>
+      <text x={PAD.l - 4} y={top + fs * 0.8} textAnchor="end" fill="var(--text-muted)" fontSize={n(fs)}>{formatNumber(y1)}</text>
+      <text x={PAD.l - 4} y={bottom} textAnchor="end" fill="var(--text-muted)" fontSize={n(fs)}>{formatNumber(y0)}</text>
       {cats.length > 0 && (
-        <text x={PAD.l} y={H - 6} fill="var(--text-muted)" fontSize="11">{cats[0]}</text>
+        <text x={PAD.l} y={n(H - fs * 0.5)} fill="var(--text-muted)" fontSize={n(fs)}>{cats[0]}</text>
       )}
       {cats.length > 1 && (
-        <text x={W - PAD.r} y={H - 6} textAnchor="end" fill="var(--text-muted)" fontSize="11">{cats[cats.length - 1]}</text>
+        <text x={W - PAD.r} y={n(H - fs * 0.5)} textAnchor="end" fill="var(--text-muted)" fontSize={n(fs)}>{cats[cats.length - 1]}</text>
       )}
     </g>
   );
 }
 
-function Cartesian({ block }: { block: ChartBlockData }): ReactElement {
+function Cartesian({ block, fs, PAD }: { block: ChartBlockData; fs: number; PAD: Pad }): ReactElement {
   const { series, chart } = block;
   const cats = xCategories(series);
   const [y0, y1] = yDomain(series);
@@ -88,7 +108,7 @@ function Cartesian({ block }: { block: ChartBlockData }): ReactElement {
 
   return (
     <>
-      <Axes y0={y0} y1={y1} cats={cats} base={base} />
+      <Axes y0={y0} y1={y1} cats={cats} base={base} fs={fs} PAD={PAD} />
       {body}
     </>
   );
@@ -132,6 +152,8 @@ export function ChartBlock({ block }: { block: ChartBlockData }): ReactElement {
   const names = block.series.map((s) => s.name);
   const label = `${block.chart} chart: ${names.join(", ") || "no series"}${block.y_label ? `, ${block.y_label}` : ""}`;
   const legend = donut ? donutSlices(block.series).map((s) => s.name) : names;
+  const svg = useRef<SVGSVGElement>(null);
+  const { fs, pad } = useTick(svg, !empty);
 
   return (
     <figure className="block block-chart" data-block-kind="chart">
@@ -139,8 +161,8 @@ export function ChartBlock({ block }: { block: ChartBlockData }): ReactElement {
         <Empty />
       ) : (
         <>
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={label}>
-            {donut ? <Donut series={block.series} /> : <Cartesian block={block} />}
+          <svg ref={svg} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={label}>
+            {donut ? <Donut series={block.series} /> : <Cartesian block={block} fs={fs} PAD={pad} />}
           </svg>
           <figcaption className="chart-legend">
             {block.y_label && <span className="row-meta">{block.y_label}</span>}
