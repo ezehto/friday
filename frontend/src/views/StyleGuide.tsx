@@ -306,6 +306,9 @@ export function StyleGuide() {
               <TopBar state={initialState} nowMs={SPECIMEN_NOW_MS} timeZone="UTC" onNavigate={noop} headingLevel={4} open="settings" />
             </div>
           </HudFrame>
+          <HudFrame title={FIXED.chrome.specimens.centreFrame} kicker="Chrome" headingLevel={3}>
+            <span className="board-frame sg-frame-specimen" aria-hidden="true" />
+          </HudFrame>
           <HudFrame title="Tray" kicker="Every alert kind" headingLevel={3}>
             <Tray items={TRAY_SPECIMEN} />
           </HudFrame>

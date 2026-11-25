@@ -99,6 +99,17 @@ expect_eq "3c edge-board-full no column scroll" "$(val '() => [...document.query
 expect_eq "3c edge-board-full has 12 panels" "$(val '() => document.querySelectorAll("[data-widget-id]").length')" "12"
 expect_eq "3c edge-board-full no page scroll" "$(val '() => document.documentElement.scrollHeight <= document.documentElement.clientHeight && document.documentElement.scrollWidth <= innerWidth')" "true"
 expect_eq "3c edge-board-full every panel inside the viewport" "$(val '() => [...document.querySelectorAll("[data-widget-id]")].every((p) => { const r = p.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; })')" "true"
+full_core="$(core_rect)"
+expect_eq "3c edge-board-full no horizontal column scroll" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollWidth <= c.clientWidth)')" "true"
+# Six or fewer panels: one narrow column per side. The scenarios have at most 4, so discussion (4) stands in for the 6 boundary, which tests/Board.test.tsx covers.
+load "#/board?scenario=discussion&instant=1"
+wait_done >/dev/null
+expect_eq "3c discussion one column per side" "$(val '() => [...document.querySelectorAll(".board-col")].map((c) => getComputedStyle(c).gridTemplateColumns.split(" ").length).join(",")')" "1,1"
+expect_eq "3c discussion columns are narrow (under 25% of the board each)" "$(val '() => { const b = document.querySelector(".board").getBoundingClientRect().width; return [...document.querySelectorAll(".board-col")].every((c) => c.getBoundingClientRect().width < b * 0.25); }')" "true"
+expect_eq "3c discussion no column scroll" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight <= c.clientHeight)')" "true"
+expect_eq "3c discussion no page scroll" "$(val '() => document.documentElement.scrollHeight <= document.documentElement.clientHeight && document.documentElement.scrollWidth <= innerWidth')" "true"
+expect_eq "3c discussion every panel inside the viewport" "$(val '() => [...document.querySelectorAll("[data-widget-id]")].every((p) => { const r = p.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; })')" "true"
+expect_eq "3c core rect is the same with one and two columns" "$(core_rect)" "$full_core"
 pw resize 1440 900 >/dev/null
 load "#/board?scenario=focus-today&instant=1"
 wait_done >/dev/null

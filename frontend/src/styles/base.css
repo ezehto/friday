@@ -95,17 +95,19 @@ p {
 .hud-bracket-bl { bottom: -4px; left: -4px; border-bottom-width: 2px; border-left-width: 2px; }
 .hud-bracket-br { bottom: -4px; right: -4px; border-bottom-width: 2px; border-right-width: 2px; }
 .hud-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.2rem 0.75rem;
-  padding: 0.7rem 0;
+  padding: 0.55rem 0 0.7rem;
   margin-bottom: 0.9rem;
   border-bottom: 1px solid var(--line-blueprint);
 }
+.hud-top { display: flex; align-items: center; gap: 0.6rem; }
 .hud-kicker { color: var(--accent-primary); }
+.hud-meta { margin-left: auto; color: var(--text-muted); white-space: nowrap; }
+/* Two small corner dots, top right. */
+.hud-dots { flex: none; display: inline-flex; gap: 3px; }
+.hud-dots::before, .hud-dots::after { content: ""; width: 3px; height: 3px; border-radius: 50%; background: var(--line-corner-bracket); }
+.hud-titleline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.75rem; margin-top: 0.35rem; }
 .hud-title { margin: 0; min-width: 0; color: var(--text-secondary); }
-.hud-stamps { flex: none; margin-left: auto; color: var(--text-muted); }
+.hud-stamps { color: var(--text-muted); }
 /* Instant mode (?instant=1): the smoke test measures the final layout, so nothing enters. */
 html[data-instant] .hud-frame { animation: none; }
 @keyframes hud-enter {
@@ -120,7 +122,7 @@ html[data-instant] .hud-frame { animation: none; }
   aspect-ratio: 1;
   filter: drop-shadow(0 0 var(--glow-radius) color-mix(in srgb, var(--core-accent) var(--glow-strength), transparent));
 }
-.core-full { width: min(100%, 26rem); }
+.core-full { width: min(100%, 26rem); margin-inline: auto; /* the wide board centre is wider than the core */ }
 .core-compact { width: 2.75rem; }
 .core-compact .core-tick,
 .core-compact .core-hair { display: none; }
@@ -385,9 +387,9 @@ html[data-instant] .hud-frame { animation: none; }
 .widget-panel, .widget-panel * { min-width: 0; overflow-wrap: anywhere; }
 /* Brackets protrude 4px from the frame; the padding holds them inside the measured box and the margin cancels it. */
 .widget-panel { padding: 4px; margin: -4px; }
-.hud-stamps { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; justify-content: flex-end; }
+.hud-stamps { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
 .stamp { white-space: nowrap; }
-.stamp-sample, .stamp-work, .stamp-stale { padding: 0 0.45rem; border: 1px solid currentColor; }
+.stamp-work, .stamp-stale { padding: 0 0.45rem; border: 1px solid currentColor; }
 .stamp-work { color: var(--accent-primary); }
 .stamp-stale { color: var(--tone-attention); }
 .block-unsupported { color: var(--text-muted); }
@@ -416,42 +418,73 @@ html[data-instant] .hud-frame { animation: none; }
 .board-note { color: var(--text-secondary); max-width: 24ch; }
 .panel-failed { padding: 1rem; border: 1px solid var(--line-panel-border); color: var(--text-muted); }
 .board { container: board / inline-size; }
+/* Frame lines at the four corners of the core's column. On the board it shares the core's cell and has no content, so it never moves the core. */
+.board-frame {
+  --frame-line: linear-gradient(var(--line-panel-border), var(--line-panel-border));
+  display: none; pointer-events: none;
+  background:
+    var(--frame-line) top left / 20% 1px,
+    var(--frame-line) top right / 20% 1px,
+    var(--frame-line) bottom left / 20% 1px,
+    var(--frame-line) bottom right / 20% 1px,
+    var(--frame-line) top left / 1px 7rem,
+    var(--frame-line) top right / 1px 7rem,
+    var(--frame-line) bottom left / 1px 7rem,
+    var(--frame-line) bottom right / 1px 7rem;
+  background-repeat: no-repeat;
+}
+.sg-frame-specimen { display: block; height: 16rem; }
 @media (min-width: 1100px) {
   .board-page { height: 100dvh; }
   /* One fixed row: the core never moves with panel content or the note. */
   .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1.5rem; }
-  /* Each side is a grid; its panels split the board height evenly, one column by default. */
-  .board-col { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(9rem, 1fr); gap: 1rem; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px; }
-  /* Panels fill their cell; the body scrolls, so the page and the grid do not. */
-  .board-item { display: flex; min-height: 0; }
+  /* Up to 6 panels: one narrow column per side (about 23% each), so the centre is wide. */
+  .board[data-cols="1"] { grid-template-columns: minmax(15rem, 23%) minmax(18rem, 1fr) minmax(15rem, 23%); }
+  /* Each side is a grid; rows share the column height, so a row is as tall as its tallest panel up to an equal share (3 rows: a third each). */
+  .board-col { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(10rem, auto); align-content: start; gap: 1rem; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px; }
+  /* A panel is as tall as its content up to its row; past that its body scrolls, so the page and the grid do not. */
+  /* clip keeps the brackets (4px out) but stops a panel that fills its row from adding scroll to the column. */
+  .board-item { display: flex; align-self: start; max-height: 100%; min-height: 0; overflow: clip; overflow-clip-margin: 6px; }
   .board-item .widget-panel { flex: 1; display: flex; min-height: 0; }
   .board-item .hud-frame { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .board-item .hud-body { flex: 1; min-height: 0; overflow-y: auto; /* room for the focus ring, like .widget-panel */ padding: 5px; margin: -5px; }
-  .board-core { align-self: center; order: 0; position: relative; }
+  /* Explicit cells: the frame shares the core's cell, so auto placement must not decide. */
+  .board-col-left { grid-column: 1; grid-row: 1; }
+  .board-col-right { grid-column: 3; grid-row: 1; }
+  .board-core { grid-column: 2; grid-row: 1; align-self: center; order: 0; position: relative; }
   /* The note overlays below the pill, outside the flow, so it cannot move the core. */
   .board-note { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 1rem; width: max-content; }
   .core-full-wrap { display: block; }
+  .board .board-frame { display: block; grid-column: 2; grid-row: 1; }
 }
-/* Columns per side follow the board width (zoom shrinks it): panels stay about 15rem wide. */
+/* Seven or more panels: two columns per side as the board widens (zoom shrinks it); panels stay about 15rem wide. */
 @container board (min-width: 91rem) {
-  .board-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .board[data-cols="2"] .board-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container board (min-width: 123rem) {
-  .board-col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .board[data-cols="2"] .board-col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* Top bar */
-.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; padding: 0.6rem 1.25rem; background: var(--bg-panel); border-bottom: 1px solid var(--line-panel-border); position: relative; z-index: 3; }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; padding: 0.6rem 1.25rem; background: var(--bg-panel); border-bottom: 1px solid var(--line-panel-border); position: relative; z-index: 3; }
 .topbar-name { font-size: 1.5rem; font-weight: 300; letter-spacing: 0.1em; color: var(--accent-primary-strong); line-height: 1.1; }
 .topbar-tagline { color: var(--text-secondary); font-size: 0.8rem; }
 .topbar-nav { display: flex; flex-wrap: wrap; gap: 0.25rem; }
-.topbar-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.75rem; color: var(--text-secondary); text-decoration: none; border-bottom: 2px solid transparent; }
+.topbar-nav .label { letter-spacing: 0.1em; }
+/* Mid widths: the tagline wraps so the bar stays on one row. */
+@media (min-width: 1100px) and (max-width: 1699px) { .topbar-tagline { max-width: 7.5rem; line-height: 1.25; } }
+.topbar-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.6rem; color: var(--text-secondary); text-decoration: none; border-bottom: 2px solid transparent; }
 .topbar-link:hover { color: var(--text-primary); border-bottom-color: var(--accent-primary-dim); }
 .topbar-link[aria-current="page"] { color: var(--accent-primary-strong); border-bottom-color: var(--accent-primary); }
-.topbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-left: auto; }
-.topbar-status { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--text-secondary); }
+.topbar-left { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; }
+/* Auto margins on both sides centre the pairs in the space between the left and right groups. */
+.topbar-centre { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; margin: 0 auto; }
+.topbar-pair { display: grid; gap: 0.1rem; }
+.topbar-pair-label { color: var(--text-muted); }
+.topbar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; margin-left: auto; }
+.topbar-status { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--text-primary); }
 .status-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--tone-attention); }
-.topbar-clock { font-family: var(--font-label); letter-spacing: 0.08em; color: var(--text-primary); }
+.topbar-clock { font-family: var(--font-label); letter-spacing: 0.08em; color: var(--text-primary); line-height: 1.55; }
 .topbar-user { padding: 0.25rem 0.7rem; border: 1px solid var(--line-panel-border); color: var(--text-secondary); }
 .topbar .core-compact { display: block; flex: none; }
 @media (min-width: 1100px) {

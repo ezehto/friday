@@ -10,6 +10,8 @@ import type { VoiceLevelSource } from "../transport/types";
 import { WidgetPanel } from "../widgets/WidgetPanel";
 
 const PANEL_MAX = 12;
+// Seven or more panels (leaving ones included, so an exit never flips it) put two columns on each side.
+const TWO_COLUMNS_AT = 7;
 // A request is in progress while the core is busy, even before request.started arrives.
 const BUSY: readonly CoreState[] = ["listening", "transcribing", "thinking", "running_tools", "speaking"];
 
@@ -97,7 +99,7 @@ export function Board(props: { state: AppState; now: string; level?: VoiceLevelS
   const { left, right } = splitColumns(items);
   const note = items.length > 0 ? null : state.requestOpen || BUSY.includes(state.core) ? FIXED.loadingBoard : FIXED.emptyBoard;
   return (
-    <div className="board" ref={host}>
+    <div className="board" ref={host} data-cols={items.length >= TWO_COLUMNS_AT ? 2 : 1}>
       <Column name="left" items={left} indexes={left.map((_, i) => i * 2)} now={now} leaving={leaving} />
       <div className="board-core">
         <div className="core-full-wrap">
@@ -106,6 +108,7 @@ export function Board(props: { state: AppState; now: string; level?: VoiceLevelS
         <StatusPill state={state.core} />
         {note && <p className="board-note">{note}</p>}
       </div>
+      <span className="board-frame" aria-hidden="true" />
       <Column name="right" items={right} indexes={right.map((_, i) => i * 2 + 1)} now={now} leaving={leaving} />
     </div>
   );
