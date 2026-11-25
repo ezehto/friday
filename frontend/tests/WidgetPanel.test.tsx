@@ -77,3 +77,16 @@ test("an envelope whose blocks is not an array still renders its title", () => {
   const { container } = panel({ blocks: null as unknown as WidgetEnvelope["blocks"] });
   expect(container.textContent).toContain("Panel");
 });
+
+test("the header leads with the uppercased source and a double slash, as of at the right", () => {
+  const { container } = panel({ source: "git" });
+  expect(container.querySelector(".hud-kicker")?.textContent).toBe("GIT //");
+  expect(container.querySelector(".hud-meta")?.textContent).toBe("as of 10:00");
+  expect(container.querySelector(".hud-title")?.textContent).toBe("Panel");
+});
+
+test("a sample envelope puts the sample text in the label and shows no sample chip", () => {
+  const { container } = panel({ source: "sample" });
+  expect(container.querySelector(".hud-kicker")?.textContent).toBe(`${FIXED.stamps.sample} //`);
+  expect(container.textContent?.match(/Sample data/g)).toHaveLength(1);
+});
