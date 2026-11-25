@@ -42,6 +42,7 @@ type PageProps = {
 function Page(props: PageProps) {
   const [talking, setTalking] = useState(false);
   const page = useRef<HTMLDivElement>(null);
+  const [chatOpen, setChatOpen] = useState(false);
   // The wide chat panel starts under the top bar, whatever height the bar wraps to.
   useLayoutEffect(() => {
     const bar = page.current?.querySelector<HTMLElement>(".topbar");
@@ -60,19 +61,21 @@ function Page(props: PageProps) {
       <Background />
       <div ref={page} className={props.route.view === "board" ? "board-page board-page-board" : "board-page"}>
         <TopBar state={state} nowMs={props.nowMs} onNavigate={props.onNavigate} level={level} />
-        <ScenarioSwitcher scenarios={SCENARIOS} current={props.current} onSelect={props.onSelect} onRestart={props.onRestart} />
-        {props.route.view === "approvals" ? (
-          <Approvals state={state} act={props.act} />
-        ) : props.route.view === "permissions" ? (
-          <Permissions state={state} act={props.act} />
-        ) : props.route.view === "sessions" ? (
-          <Sessions state={state} act={props.act} />
-        ) : props.route.view === "traces" ? (
-          <Traces state={state} />
-        ) : (
-          <Board state={state} now={props.now} level={level} />
-        )}
-        <ChatLine state={state} request={props.request} onAct={props.act} level={level} onTalk={setTalking} />
+        <div className="page-main" inert={chatOpen}>
+          <ScenarioSwitcher scenarios={SCENARIOS} current={props.current} onSelect={props.onSelect} onRestart={props.onRestart} />
+          {props.route.view === "approvals" ? (
+            <Approvals state={state} act={props.act} />
+          ) : props.route.view === "permissions" ? (
+            <Permissions state={state} act={props.act} />
+          ) : props.route.view === "sessions" ? (
+            <Sessions state={state} act={props.act} />
+          ) : props.route.view === "traces" ? (
+            <Traces state={state} />
+          ) : (
+            <Board state={state} now={props.now} level={level} />
+          )}
+        </div>
+        <ChatLine state={state} request={props.request} onAct={props.act} level={level} onTalk={setTalking} onOpenChange={setChatOpen} />
       </div>
     </>
   );

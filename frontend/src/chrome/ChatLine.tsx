@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { AppState } from "../store";
 import type { SessionTransport, VoiceLevelSource } from "../transport/types";
 import { useVoiceLevel } from "./Core";
@@ -49,7 +49,7 @@ export function PushToTalk(props: { pressed: boolean; onChange(pressed: boolean)
   );
 }
 
-export function ChatLine(props: { state: AppState; request: string | null; onAct: SessionTransport["act"]; defaultOpen?: boolean; initialResult?: string; level?: VoiceLevelSource; onTalk?(pressed: boolean): void }) {
+export function ChatLine(props: { state: AppState; request: string | null; onAct: SessionTransport["act"]; defaultOpen?: boolean; initialResult?: string; level?: VoiceLevelSource; onTalk?(pressed: boolean): void; onOpenChange?(open: boolean): void }) {
   const [open, setOpen] = useState(props.defaultOpen ?? false);
   const [text, setText] = useState("");
   const [result, setResult] = useState<string | null>(props.initialResult ?? null);
@@ -57,6 +57,16 @@ export function ChatLine(props: { state: AppState; request: string | null; onAct
   const inputId = useId();
   const [talking, setTalking] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const { onOpenChange } = props;
+  const focusOnOpen = useRef(false);
+  // Opening with the toggle moves focus into the panel (a panel that starts open, like the style guide specimen, keeps focus where it is).
+  // The page marks what the panel covers inert while it is open.
+  useEffect(() => {
+    onOpenChange?.(open);
+    if (open && focusOnOpen.current) input.current?.focus();
+    focusOnOpen.current = false;
+  }, [open, onOpenChange]);
   const { reply } = props.state;
 
   const talk = (pressed: boolean): void => {
@@ -85,7 +95,11 @@ export function ChatLine(props: { state: AppState; request: string | null; onAct
 
   return (
     <div className="chat" onKeyDown={onKeyDown}>
-      <button ref={toggle} type="button" className="chat-toggle label" aria-expanded={open} aria-controls={open ? drawerId : undefined} onClick={() => (open ? close() : setOpen(true))}>
+      <button ref={toggle} type="button" className="chat-toggle label" aria-expanded={open} aria-controls={open ? drawerId : undefined} onClick={() => {
+          if (open) return close();
+          focusOnOpen.current = true;
+          setOpen(true);
+        }}>
         {open ? FIXED.chat.close : FIXED.chat.open}
       </button>
       {open && (
@@ -104,7 +118,7 @@ export function ChatLine(props: { state: AppState; request: string | null; onAct
           </div>
           <form className="chat-form" onSubmit={submit}>
             <label className="visually-hidden" htmlFor={inputId}>{FIXED.chat.input}</label>
-            <input id={inputId} className="chat-input" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
+            <input ref={input} id={inputId} className="chat-input" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" />
             <button type="submit" className="chat-btn label">{FIXED.chat.send}</button>
             <button type="button" className="chat-btn label" onClick={() => setResult(FIXED.previewResult)}>{FIXED.chat.new}</button>
           </form>
