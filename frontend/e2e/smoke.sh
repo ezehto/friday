@@ -71,7 +71,7 @@ for id in edge-caps edge-board-full; do
     wait_done >/dev/null
     expect_eq "3 $id@$w page width" "$(val '() => document.documentElement.scrollWidth <= innerWidth')" "true"
     expect_eq "3 $id@$w widgets fit" "$(val '() => [...document.querySelectorAll("[data-widget-id]")].every((w) => w.scrollWidth <= w.clientWidth + 1)')" "true"
-    sel=".core-full"; [ "$w" = 900 ] && sel=".topbar .core-compact"
+    sel=".core-full"
     expect_eq "3 $id@$w core visible ($sel)" "$(val "() => [...document.querySelectorAll('$sel')].some((e) => e.getBoundingClientRect().width > 0 && getComputedStyle(e).display !== 'none' && e.offsetParent !== null)")" "true"
   done
 done
@@ -86,34 +86,63 @@ for id in focus-today state-empty-board; do
   expect_eq "3b $id core rect before and after the board step" "$(core_rect)" "$before"
 done
 
-echo "== 3c. full board fits 1920x950 without page scroll, core fixed"
-pw resize 1920 950 >/dev/null
+wide_board() {
+  local W="$1" H="$2"
+  echo "== 3c. full board fits ${W}x${H} without page scroll, core fixed"
+  pw resize "$W" "$H" >/dev/null
 load "#/board?scenario=edge-board-full"
 before="$(core_rect)"
 wait_done >/dev/null
-expect_eq "3c edge-board-full core rect before and after the board fills" "$(core_rect)" "$before"
+expect_eq "3c@${W}x${H} edge-board-full core rect before and after the board fills" "$(core_rect)" "$before"
 load "#/board?scenario=edge-board-full&instant=1"
 wait_done >/dev/null
-expect_eq "3c edge-board-full two columns per side" "$(val '() => getComputedStyle(document.querySelector(".board-col")).gridTemplateColumns.split(" ").length')" "2"
-expect_eq "3c edge-board-full no column scroll" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight <= c.clientHeight)')" "true"
-expect_eq "3c edge-board-full has 12 panels" "$(val '() => document.querySelectorAll("[data-widget-id]").length')" "12"
-expect_eq "3c edge-board-full no page scroll" "$(val '() => document.documentElement.scrollHeight <= document.documentElement.clientHeight && document.documentElement.scrollWidth <= innerWidth')" "true"
-expect_eq "3c edge-board-full every panel inside the viewport" "$(val '() => [...document.querySelectorAll("[data-widget-id]")].every((p) => { const r = p.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; })')" "true"
+expect_eq "3c@${W}x${H} edge-board-full two columns per side" "$(val '() => getComputedStyle(document.querySelector(".board-col")).gridTemplateColumns.split(" ").length')" "2"
+expect_eq "3c@${W}x${H} edge-board-full no column scroll" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight <= c.clientHeight)')" "true"
+expect_eq "3c@${W}x${H} edge-board-full has 12 panels" "$(val '() => document.querySelectorAll("[data-widget-id]").length')" "12"
+expect_eq "3c@${W}x${H} edge-board-full no page scroll" "$(val '() => document.documentElement.scrollHeight <= document.documentElement.clientHeight && document.documentElement.scrollWidth <= innerWidth')" "true"
+expect_eq "3c@${W}x${H} edge-board-full every panel inside the viewport" "$(val '() => [...document.querySelectorAll("[data-widget-id]")].every((p) => { const r = p.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; })')" "true"
 full_core="$(core_rect)"
-expect_eq "3c edge-board-full no horizontal column scroll" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollWidth <= c.clientWidth)')" "true"
+expect_eq "3c@${W}x${H} edge-board-full no horizontal column scroll" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollWidth <= c.clientWidth)')" "true"
 # Six or fewer panels: one narrow column per side. The scenarios have at most 4, so discussion (4) stands in for the 6 boundary, which tests/Board.test.tsx covers.
 load "#/board?scenario=discussion&instant=1"
 wait_done >/dev/null
-expect_eq "3c discussion one column per side" "$(val '() => [...document.querySelectorAll(".board-col")].map((c) => getComputedStyle(c).gridTemplateColumns.split(" ").length).join(",")')" "1,1"
-expect_eq "3c discussion columns are narrow (under 30% of the board each)" "$(val '() => { const b = document.querySelector(".board").getBoundingClientRect().width; return [...document.querySelectorAll(".board-col")].every((c) => c.getBoundingClientRect().width < b * 0.3); }')" "true"
-expect_eq "3c discussion no column scroll" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight <= c.clientHeight)')" "true"
-expect_eq "3c discussion no page scroll" "$(val '() => document.documentElement.scrollHeight <= document.documentElement.clientHeight && document.documentElement.scrollWidth <= innerWidth')" "true"
-expect_eq "3c discussion every panel inside the viewport" "$(val '() => [...document.querySelectorAll("[data-widget-id]")].every((p) => { const r = p.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; })')" "true"
-expect_eq "3c core rect is the same with one and two columns" "$(core_rect)" "$full_core"
+expect_eq "3c@${W}x${H} discussion one column per side" "$(val '() => [...document.querySelectorAll(".board-col")].map((c) => getComputedStyle(c).gridTemplateColumns.split(" ").length).join(",")')" "1,1"
+expect_eq "3c@${W}x${H} discussion columns are narrow (under 30% of the board each)" "$(val '() => { const b = document.querySelector(".board").getBoundingClientRect().width; return [...document.querySelectorAll(".board-col")].every((c) => c.getBoundingClientRect().width < b * 0.3); }')" "true"
+expect_eq "3c@${W}x${H} discussion no column scroll" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight <= c.clientHeight)')" "true"
+expect_eq "3c@${W}x${H} discussion no page scroll" "$(val '() => document.documentElement.scrollHeight <= document.documentElement.clientHeight && document.documentElement.scrollWidth <= innerWidth')" "true"
+expect_eq "3c@${W}x${H} discussion every panel inside the viewport" "$(val '() => [...document.querySelectorAll("[data-widget-id]")].every((p) => { const r = p.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; })')" "true"
+expect_eq "3c@${W}x${H} core rect is the same with one and two columns" "$(core_rect)" "$full_core"
+}
+wide_board 1920 950
+wide_board 3840 2000
 pw resize 1440 900 >/dev/null
 load "#/board?scenario=focus-today&instant=1"
 wait_done >/dev/null
 expect_eq "3c focus-today@1440 no column scroll" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight <= c.clientHeight)')" "true"
+
+echo "== 3d. tablet board at 768x1024: core left of the widgets, sticky"
+pw resize 768 1024 >/dev/null
+load "#/board?scenario=edge-board-full&instant=1"
+wait_done >/dev/null
+expect_eq "3d core is left of every widget" "$(val '() => { const c = document.querySelector(".core-full").getBoundingClientRect(); return [...document.querySelectorAll("[data-widget-id]")].every((p) => p.getBoundingClientRect().left >= c.right); }')" "true"
+expect_eq "3d one widget column" "$(val '() => new Set([...document.querySelectorAll("[data-widget-id]")].map((p) => Math.round(p.getBoundingClientRect().left))).size')" "1"
+expect_eq "3d page scrolls vertically" "$(val '() => document.documentElement.scrollHeight > innerHeight')" "true"
+val '() => { window.scrollTo(0, document.documentElement.scrollHeight); return "scrolled"; }' >/dev/null
+expect_eq "3d core stays in view after scrolling" "$(val '() => new Promise((r) => setTimeout(() => { const c = document.querySelector(".core-full").getBoundingClientRect(); r(scrollY > 0 && c.top >= 0 && c.bottom <= innerHeight); }, 200))')" "true"
+
+echo "== 3e. every view fits at 768x1024, 1100x720, 1920x950, 3840x2000"
+for size in "768 1024" "1100 720" "1920 950" "3840 2000"; do
+  set -- $size
+  pw resize "$1" "$2" >/dev/null
+  for v in board approvals traces sessions permissions style-guide; do
+    load "#/$v?scenario=edge-board-full&instant=1"
+    # The layout is final once the first render settles; non-board views never wait for the scenario.
+    pw eval '() => new Promise((r) => setTimeout(() => r("settled"), 600))' >/dev/null
+    expect_eq "3e $v@$1x$2 no horizontal page scroll" "$(val '() => document.documentElement.scrollWidth <= innerWidth')" "true"
+    expect_eq "3e $v@$1x$2 no element wider than the viewport" "$(val '() => [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().width > innerWidth).length')" "0"
+  done
+done
+pw resize 1440 900 >/dev/null
 
 echo "== 4. approvals, permissions, sessions: banner and actions"
 banner() { expect_eq "4 $1 banner" "$(val '() => document.querySelector("[role=note]")?.textContent.trim()')" "$BANNER"; }

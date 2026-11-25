@@ -6,7 +6,7 @@ import { donutSlices, safe, scale, xCategories, yDomain } from "./chartMath";
 
 const W = 320;
 const H = 160;
-const PAD = { l: 40, r: 8, t: 8, b: 22 };
+const PAD = { l: 44, r: 8, t: 8, b: 22 };
 const color = (i: number) => `var(--series-${(i % 5) + 1})`;
 const n = (v: number) => (Number.isFinite(v) ? Math.round(v * 100) / 100 : 0);
 
@@ -19,13 +19,13 @@ function Axes({ y0, y1, cats, base }: { y0: number; y1: number; cats: string[]; 
     <g className="chart-axes">
       <line x1={PAD.l} x2={W - PAD.r} y1={n(base)} y2={n(base)} stroke="var(--line-panel-border)" />
       <line x1={PAD.l} x2={PAD.l} y1={top} y2={bottom} stroke="var(--line-blueprint)" />
-      <text x={PAD.l - 4} y={top + 8} textAnchor="end" fill="var(--text-muted)" fontSize="9">{formatNumber(y1)}</text>
-      <text x={PAD.l - 4} y={bottom} textAnchor="end" fill="var(--text-muted)" fontSize="9">{formatNumber(y0)}</text>
+      <text x={PAD.l - 4} y={top + 8} textAnchor="end" fill="var(--text-muted)" fontSize="11">{formatNumber(y1)}</text>
+      <text x={PAD.l - 4} y={bottom} textAnchor="end" fill="var(--text-muted)" fontSize="11">{formatNumber(y0)}</text>
       {cats.length > 0 && (
-        <text x={PAD.l} y={H - 6} fill="var(--text-muted)" fontSize="9">{cats[0]}</text>
+        <text x={PAD.l} y={H - 6} fill="var(--text-muted)" fontSize="11">{cats[0]}</text>
       )}
       {cats.length > 1 && (
-        <text x={W - PAD.r} y={H - 6} textAnchor="end" fill="var(--text-muted)" fontSize="9">{cats[cats.length - 1]}</text>
+        <text x={W - PAD.r} y={H - 6} textAnchor="end" fill="var(--text-muted)" fontSize="11">{cats[cats.length - 1]}</text>
       )}
     </g>
   );

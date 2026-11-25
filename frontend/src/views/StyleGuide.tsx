@@ -163,6 +163,42 @@ function MotionSpecimen() {
   );
 }
 
+const SCALE_ROWS: [string, string, string, string][] = [
+  ["768 to 1099 px", "15 px at 768, easing up", "11 to 14 rem, sticky, left column", "One widget column, page scrolls"],
+  ["1100 to 1919 px", "15.3 px up to 16 px", "15 to 20 rem, centred", "1 column per side up to 6 widgets, 2 from 7"],
+  ["1920 px", "16 px (reference)", "20 rem", "12 widgets fit 1920 by 950, no scroll"],
+  ["1920 to 3840 px", "16 px up to 22.4 px (1.4x, capped)", "20 rem, grows with the root", "Same board as 1920, only bigger"],
+];
+
+function ScalingSection() {
+  const [live, setLive] = useState({ w: 0, root: 0 });
+  useEffect(() => {
+    const read = () => setLive({ w: window.innerWidth, root: parseFloat(getComputedStyle(document.documentElement).fontSize) });
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
+  return (
+    <section className="sg-section" aria-labelledby="sg-scaling">
+      <h2 id="sg-scaling" className="sg-section-title">Breakpoints and scaling</h2>
+      <p>The root font size is fluid, so every rem size grows and shrinks together. Layout changes at 768 px (tablet) and 1100 px (wide board) and are written in px because they read the window. The board falls back from 2 columns to 1 per side below 91 rem of board width, so browser zoom reflows the panels in steps.</p>
+      <p className="label" role="status">This window: {live.w} px wide, root {live.root.toFixed(1)} px</p>
+      <div className="block-table sg-scale">
+        <table>
+          <thead>
+            <tr><th scope="col">Window</th><th scope="col">Root size</th><th scope="col">Core</th><th scope="col">Board</th></tr>
+          </thead>
+          <tbody>
+            {SCALE_ROWS.map((r) => (
+              <tr key={r[0]}>{r.map((c, i) => (i === 0 ? <th key={c} scope="row">{c}</th> : <td key={c}>{c}</td>))}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 function MotionSection() {
   const [run, setRun] = useState(0);
   return (
@@ -256,6 +292,8 @@ export function StyleGuide() {
         </HudFrame>
 
         <MotionSection />
+
+        <ScalingSection />
 
         <section className="sg-section" aria-labelledby="sg-blocks">
           <h2 id="sg-blocks" className="sg-section-title">{FIXED.styleGuide.blocks}</h2>

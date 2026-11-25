@@ -55,7 +55,9 @@
   /* typography: system stacks, nothing fetched */
   --font-body: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   --font-label: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
-  --size-label: 0.6875rem;
+  --size-label: max(0.6875rem, 11px);
+  /* Smallest interactive target: 44px even when the fluid root is below 16px. */
+  --target-min: max(44px, 2.75rem);
   --size-body: 0.9375rem;
   --size-value: 2.25rem;
   --tracking-label: 0.16em;
