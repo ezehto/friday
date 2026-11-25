@@ -52,35 +52,42 @@ export function TopBar(props: { state: AppState; nowMs: number; timeZone?: strin
   ] as const;
   return (
     <header className="topbar">
-      <div className="topbar-brand">
-        <Title className="topbar-name">Friday</Title>
-        <p className="topbar-tagline">{FIXED.tagline}</p>
+      <div className="topbar-left">
+        <div className="topbar-brand">
+          <Title className="topbar-name">Friday</Title>
+          <p className="topbar-tagline">{FIXED.tagline}</p>
+        </div>
+        <nav className="topbar-nav" aria-label={FIXED.chrome.navLabel}>
+          {VIEWS.map((v) => (
+            <a
+              key={v}
+              className="topbar-link label"
+              href={toHash({ ...route, view: v })}
+              aria-current={route.view === v ? "page" : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                props.onNavigate(v);
+              }}
+            >
+              {FIXED.chrome.views[v]}
+            </a>
+          ))}
+        </nav>
       </div>
-      <nav className="topbar-nav" aria-label={FIXED.chrome.navLabel}>
-        {VIEWS.map((v) => (
-          <a
-            key={v}
-            className="topbar-link label"
-            href={toHash({ ...route, view: v })}
-            aria-current={route.view === v ? "page" : undefined}
-            onClick={(e) => {
-              e.preventDefault();
-              props.onNavigate(v);
-            }}
-          >
-            {FIXED.chrome.views[v]}
-          </a>
-        ))}
-      </nav>
+      <div className="topbar-centre">
+        <div className="topbar-pair">
+          <span className="topbar-pair-label label">{FIXED.chrome.status}</span>
+          <span className="topbar-status label">
+            <span className="status-dot" aria-hidden="true" />
+            {FIXED.previewStatus}
+          </span>
+        </div>
+        <div className="topbar-pair">
+          <span className="topbar-pair-label label">{FIXED.chrome.clock}</span>
+          <time className="topbar-clock" dateTime={iso}>{formatTime(iso, props.timeZone)}</time>
+        </div>
+      </div>
       <div className="topbar-right">
-        <span className="topbar-status label">
-          <span className="status-dot" aria-hidden="true" />
-          {FIXED.previewStatus}
-        </span>
-        <span className="topbar-clock">
-          <span className="visually-hidden">{FIXED.chrome.clock} </span>
-          <time dateTime={iso}>{formatTime(iso, props.timeZone)}</time>
-        </span>
         <Popover
           label={FIXED.chrome.bell}
           defaultOpen={props.open === "tray"}
