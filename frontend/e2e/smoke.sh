@@ -86,6 +86,24 @@ for id in focus-today state-empty-board; do
   expect_eq "3b $id core rect before and after the board step" "$(core_rect)" "$before"
 done
 
+echo "== 3c. full board fits 1920x950 without page scroll, core fixed"
+pw resize 1920 950 >/dev/null
+load "#/board?scenario=edge-board-full"
+before="$(core_rect)"
+wait_done >/dev/null
+expect_eq "3c edge-board-full core rect before and after the board fills" "$(core_rect)" "$before"
+load "#/board?scenario=edge-board-full&instant=1"
+wait_done >/dev/null
+expect_eq "3c edge-board-full two columns per side" "$(val '() => getComputedStyle(document.querySelector(".board-col")).gridTemplateColumns.split(" ").length')" "2"
+expect_eq "3c edge-board-full no column scroll" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight <= c.clientHeight)')" "true"
+expect_eq "3c edge-board-full has 12 panels" "$(val '() => document.querySelectorAll("[data-widget-id]").length')" "12"
+expect_eq "3c edge-board-full no page scroll" "$(val '() => document.documentElement.scrollHeight <= document.documentElement.clientHeight && document.documentElement.scrollWidth <= innerWidth')" "true"
+expect_eq "3c edge-board-full every panel inside the viewport" "$(val '() => [...document.querySelectorAll("[data-widget-id]")].every((p) => { const r = p.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; })')" "true"
+pw resize 1440 900 >/dev/null
+load "#/board?scenario=focus-today&instant=1"
+wait_done >/dev/null
+expect_eq "3c focus-today@1440 no column scroll" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight <= c.clientHeight)')" "true"
+
 echo "== 4. approvals, permissions, sessions: banner and actions"
 banner() { expect_eq "4 $1 banner" "$(val '() => document.querySelector("[role=note]")?.textContent.trim()')" "$BANNER"; }
 # click_expect <name> <button text or aria-label prefix> [pre-step eval]
