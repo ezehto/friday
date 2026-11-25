@@ -172,7 +172,7 @@ for size in "3840 2160" "2560 1440" "2560 1080" "3440 1440"; do
   load "#/board?scenario=edge-board-full&instant=1"
   wait_done >/dev/null
   expect_eq "3g@$1x$2 no scroll anywhere" "$(val '() => document.documentElement.scrollHeight <= innerHeight && [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight <= c.clientHeight + 1)')" "true"
-  expect_eq "3g@$1x$2 no clipped panel content" "$(val '() => [...document.querySelectorAll(".board-item .hud-body")].every((b) => b.scrollHeight <= b.clientHeight + 1)')" "true"
+  expect_eq "3g@$1x$2 no clipped panel content" "$(val '() => document.querySelectorAll(".board-item .hud-body").length > 0 && [...document.querySelectorAll(".board-item .hud-body")].every((b) => b.scrollHeight <= b.clientHeight + 1)')" "true"
 done
 pw resize 3840 2160 >/dev/null
 load "#/board?scenario=edge-board-full&instant=1"
@@ -211,6 +211,12 @@ expect_eq "3i chat panel is open" "$(val '() => new Promise((r) => setTimeout(()
 expect_eq "3i core is fully visible and not covered by the chat panel" "$(val '() => { const c = document.querySelector(".core-full").getBoundingClientRect(); const d = document.querySelector(".chat-drawer").getBoundingClientRect(); return c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.bottom <= innerHeight && c.right <= d.left; }')" "true"
 expect_eq "3i chat panel is about 28rem wide and starts under the top bar" "$(val '() => { const d = document.querySelector(".chat-drawer").getBoundingClientRect(); const t = document.querySelector(".topbar").getBoundingClientRect(); const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); return Math.abs(d.width / rem - 28) < 1 && d.top >= t.bottom - 1; }')" "true"
 expect_eq "3i focus is in the chat input and the covered page is inert" "$(val '() => document.activeElement === document.querySelector(".chat-input") && document.querySelector(".page-main").inert')" "true"
+# Tab from the chat input must never land inside the board it covers.
+pw press Tab >/dev/null
+expect_eq "3i Tab from the chat input stays out of the board" "$(val '() => !document.querySelector(".board").contains(document.activeElement)')" "true"
+pw press Shift+Tab >/dev/null
+pw press Shift+Tab >/dev/null
+expect_eq "3i Shift+Tab from the chat input stays out of the board" "$(val '() => !document.querySelector(".board").contains(document.activeElement)')" "true"
 pw resize 1100 720 >/dev/null
 load "#/board?scenario=edge-board-full&instant=1"
 wait_done >/dev/null

@@ -165,7 +165,7 @@ function MotionSpecimen() {
 
 const SCALE_ROWS: [string, string, string, string][] = [
   ["768 to 1099 px", "15 px floor", "11 to 14 rem, sticky, left column", "One widget column at natural height, page scrolls, chat is a bottom sheet (45 vh)"],
-  ["1100 px up to about 1800 px", "15 px floor", "15 to 20 rem, centred", "1 column per side up to 6 widgets, 2 from 7; each side scrolls when its panels are taller; chat is a 28 rem side panel"],
+  ["1100 px up to about 1700 px", "15 px floor", "15 to 20 rem, centred", "1 column per side up to 6 widgets, 2 from 7; each side scrolls when its panels are taller; chat is a 28 rem side panel"],
   ["1920 by 950 px", "16 px (reference)", "20 rem", "12 widgets fit with no scroll"],
   ["Larger", "Half a rem plus the tighter fit of width over 1920 and height over 950; 24 px at 3840 by 2160, capped at 32 px", "20 rem, grows with the root", "Same board as 1920, with more room; zoom enlarges text at every width"],
 ];

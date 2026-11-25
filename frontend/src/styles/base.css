@@ -6,7 +6,7 @@
 
 /* Fluid root: half a rem plus the tighter fit of width over 1920 and height over 950. 16px at 1920 by 950, 24px at 3840 by 2160, never under 15px
    (so body text stays at 14px or more) and at most 32px. The rem half is what makes browser zoom enlarge text at every width: zooming in raises
-   the rem part in step and only the viewport part cancels out. Below about 1800px the 15px floor is a plain rem and zoom scales everything.
+   the rem part in step and only the viewport part cancels out. Below about 1700px the 15px floor is a plain rem and zoom scales everything.
    Breakpoints are in em: media queries read the browser's default size, so a larger default moves them up with the layout. */
 html {
   background: var(--bg-canvas);
