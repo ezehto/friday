@@ -125,7 +125,7 @@ html[data-instant] .hud-frame { animation: none; }
   aspect-ratio: 1;
   filter: drop-shadow(0 0 var(--glow-radius) color-mix(in srgb, var(--core-accent) var(--glow-strength), transparent));
 }
-.core-full { width: min(100%, 26rem); margin-inline: auto; /* the wide board centre is wider than the core */ }
+.core-full { width: min(100%, var(--core-size, 26rem)); margin-inline: auto; /* the wide board centre is wider than the core */ }
 .core-compact { width: 2.75rem; }
 .core-compact .core-tick,
 .core-compact .core-hair { display: none; }
@@ -443,12 +443,14 @@ html[data-instant] .hud-frame { animation: none; }
 .sg-frame-specimen { display: block; height: 16rem; }
 @media (min-width: 1100px) {
   .board-page { height: 100dvh; }
+  /* Fluid wide board: core about 15rem at 1100px, 21rem at 1920px, 26rem from about 2650px; gaps and side padding grow with the viewport. */
+  .board { --core-size: clamp(15rem, calc(7rem + 11.5vw), 26rem); --board-gap: clamp(0.75rem, calc(0.75rem + (100vw - 1100px) / 100), 1.25rem); padding-inline: clamp(0.5rem, calc(0.5rem + (100vw - 1100px) / 100 * 0.6), 1rem); }
   /* One fixed row: the core never moves with panel content or the note. */
-  .board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 26rem) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1.5rem; }
-  /* Up to 6 panels: one narrow column per side (about 23% each), so the centre is wide. */
-  .board[data-cols="1"] { grid-template-columns: minmax(18rem, 23%) minmax(26rem, 1fr) minmax(18rem, 23%); }
+  .board { display: grid; grid-template-columns: minmax(0, 1fr) var(--core-size) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--board-gap); }
+  /* Up to 6 panels: one narrow column per side (about 28% each), so the centre is wide. */
+  .board[data-cols="1"] { grid-template-columns: minmax(18rem, 28%) minmax(var(--core-size), 1fr) minmax(18rem, 28%); }
   /* Each side is a grid; rows share the column height, so a row is as tall as its tallest panel up to an equal share (3 rows: a third each). */
-  .board-col { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(10rem, auto); align-content: start; gap: 1rem; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px; }
+  .board-col { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(10rem, auto); align-content: start; gap: var(--board-gap); min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px; }
   /* A panel is as tall as its content up to its row; past that its body scrolls, so the page and the grid do not. */
   /* clip keeps the brackets (4px out) but stops a panel that fills its row from adding scroll to the column. */
   .board-item { display: flex; align-self: start; max-height: 100%; min-height: 0; overflow: clip; overflow-clip-margin: 6px; }
@@ -462,16 +464,16 @@ html[data-instant] .hud-frame { animation: none; }
   /* The note overlays below the pill, outside the flow, so it cannot move the core. */
   .board-note { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: 1rem; width: max-content; }
   .core-full-wrap { display: block; }
-  /* Inset so the frame sits one panel gap (1rem) from the panels: the grid gap, plus the column padding less the 4px brackets, minus 1rem. */
-  .board .board-frame { display: block; grid-column: 2; grid-row: 1; margin-inline: calc(1rem - 1.5rem - 2px); }
+  /* Inset so the frame sits one board gap from the panels: the column padding (6px) less the 4px brackets leaves 2px. */
+  .board .board-frame { display: block; grid-column: 2; grid-row: 1; margin-inline: -2px; }
 }
 /* Seven or more panels, board wide enough (zoom shrinks it): each side is two stacks side by side.
    A stack is a flex column, so a short panel leaves no hole under it; a panel is capped at a third of the stack height
    (less the two gaps), so 3 panels per stack, 6 per side, always fit and a stack never scrolls. */
 @container board (min-width: 91rem) {
   .board[data-cols="2"] .board-col { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
-  .board[data-cols="2"] .board-stack { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
-  .board[data-cols="2"] .board-item { align-self: stretch; max-height: calc((100% - 2rem) / 3); }
+  .board[data-cols="2"] .board-stack { display: flex; flex-direction: column; gap: var(--board-gap); min-height: 0; }
+  .board[data-cols="2"] .board-item { align-self: stretch; max-height: calc((100% - 2 * var(--board-gap)) / 3); }
 }
 
 /* Top bar */
