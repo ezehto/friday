@@ -102,6 +102,8 @@ expect_eq "3c@${W}x${H} edge-board-full has 12 panels" "$(val '() => document.qu
 expect_eq "3c@${W}x${H} edge-board-full no page scroll" "$(val '() => document.documentElement.scrollHeight <= document.documentElement.clientHeight && document.documentElement.scrollWidth <= innerWidth')" "true"
 expect_eq "3c@${W}x${H} edge-board-full every panel inside the viewport" "$(val '() => [...document.querySelectorAll("[data-widget-id]")].every((p) => { const r = p.getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth; })')" "true"
 full_core="$(core_rect)"
+# The item may overflow by the 4px corner brackets; the body must not hide anything.
+expect_eq "3c@${W}x${H} edge-board-full no clipped panel content" "$(val '() => [...document.querySelectorAll(".board-item")].every((i) => i.scrollHeight <= i.clientHeight + 5) && [...document.querySelectorAll(".board-item .hud-body")].every((b) => b.scrollHeight <= b.clientHeight + 1)')" "true"
 expect_eq "3c@${W}x${H} edge-board-full no horizontal column scroll" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollWidth <= c.clientWidth)')" "true"
 # Six or fewer panels: one narrow column per side. The scenarios have at most 4, so discussion (4) stands in for the 6 boundary, which tests/Board.test.tsx covers.
 load "#/board?scenario=discussion&instant=1"
@@ -130,18 +132,70 @@ expect_eq "3d page scrolls vertically" "$(val '() => document.documentElement.sc
 val '() => { window.scrollTo(0, document.documentElement.scrollHeight); return "scrolled"; }' >/dev/null
 expect_eq "3d core stays in view after scrolling" "$(val '() => new Promise((r) => setTimeout(() => { const c = document.querySelector(".core-full").getBoundingClientRect(); r(scrollY > 0 && c.top >= 0 && c.bottom <= innerHeight); }, 200))')" "true"
 
-echo "== 3e. every view fits at 768x1024, 1100x720, 1920x950, 3840x2000"
+echo "== 3e. every view fits at 768x1024, 1100x720, 1920x950, 3840x2000 (list views filled by focus-today)"
+# Waits for a concrete element instead of the scenario flag, which only the board waits on.
+wait_sel() {
+  val "() => new Promise((resolve) => {
+    const end = Date.now() + 15000;
+    const tick = () => document.querySelector('$1') ? resolve('found') : Date.now() > end ? resolve('timeout') : setTimeout(tick, 50);
+    tick();
+  })"
+}
 for size in "768 1024" "1100 720" "1920 950" "3840 2000"; do
   set -- $size
   pw resize "$1" "$2" >/dev/null
-  for v in board approvals traces sessions permissions style-guide; do
-    load "#/$v?scenario=edge-board-full&instant=1"
-    # The layout is final once the first render settles; non-board views never wait for the scenario.
-    pw eval '() => new Promise((r) => setTimeout(() => r("settled"), 600))' >/dev/null
+  for entry in "board:edge-board-full:[data-widget-id]" "approvals:focus-today:.proposal-item" "traces:focus-today:.span-row" "sessions:focus-today:.view table" "permissions:focus-today:.permission-evidence" "style-guide:focus-today:.sg-section"; do
+    IFS=: read -r v sc sel <<< "$entry"
+    load "#/$v?scenario=$sc&instant=1"
+    if [ "$v" = board ]; then wait_done >/dev/null; else expect_eq "3e $v@$1x$2 content rendered" "$(wait_sel "$sel")" "found"; fi
     expect_eq "3e $v@$1x$2 no horizontal page scroll" "$(val '() => document.documentElement.scrollWidth <= innerWidth')" "true"
     expect_eq "3e $v@$1x$2 no element wider than the viewport" "$(val '() => [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().width > innerWidth).length')" "0"
   done
 done
+pw resize 1440 900 >/dev/null
+
+echo "== 3f. small laptop 1366x768: panels keep their height, each side scrolls on its own"
+pw resize 1366 768 >/dev/null
+load "#/board?scenario=edge-board-full&instant=1"
+wait_done >/dev/null
+expect_eq "3f no page scroll" "$(val '() => document.documentElement.scrollHeight <= document.documentElement.clientHeight')" "true"
+expect_eq "3f no panel clips its content" "$(val '() => [...document.querySelectorAll(".board-item")].every((i) => i.scrollHeight <= i.clientHeight + 5) && [...document.querySelectorAll(".board-item .hud-body")].every((b) => b.scrollHeight <= b.clientHeight + 1)')" "true"
+expect_eq "3f every side column scrolls" "$(val '() => [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight > c.clientHeight + 1 && ["auto", "scroll"].includes(getComputedStyle(c).overflowY))')" "true"
+before="$(core_rect)"
+expect_eq "3f a column scrolls to its end" "$(val '() => new Promise((r) => { const c = document.querySelector(".board-col"); c.scrollTop = c.scrollHeight; setTimeout(() => r(c.scrollTop > 0 && [...c.querySelectorAll(".board-item")].at(-1).getBoundingClientRect().bottom <= c.getBoundingClientRect().bottom + 8), 200); })')" "true"
+expect_eq "3f core does not move while a column scrolls" "$(core_rect)" "$before"
+
+echo "== 3g. 3840x2160 fills the board, root is large"
+pw resize 3840 2160 >/dev/null
+load "#/board?scenario=edge-board-full&instant=1"
+wait_done >/dev/null
+expect_eq "3g root font size is at least 30px" "$(val '() => parseFloat(getComputedStyle(document.documentElement).fontSize) >= 30')" "true"
+expect_eq "3g panels fill at least 80% of the board height" "$(val '() => { const b = document.querySelector(".board").getBoundingClientRect(); const bottom = Math.max(...[...document.querySelectorAll(".board-item")].map((i) => i.getBoundingClientRect().bottom)); return (bottom - b.top) / b.height >= 0.8; }')" "true"
+expect_eq "3g no scroll anywhere" "$(val '() => document.documentElement.scrollHeight <= innerHeight && [...document.querySelectorAll(".board-col")].every((c) => c.scrollHeight <= c.clientHeight + 1)')" "true"
+
+echo "== 3h. chart ticks are at least 12px at 1100, 1500 and 1920"
+for w in 1100 1500 1920; do
+  pw resize "$w" 950 >/dev/null
+  load "#/board?scenario=edge-board-full&instant=1"
+  wait_done >/dev/null
+  expect_eq "3h tick size@$w" "$(val '() => { const t = document.querySelector(".chart-axes text"); return (parseFloat(t.getAttribute("font-size")) * t.getScreenCTM().a) >= 11.95; }')" "true"
+done
+
+echo "== 3i. chat: wide side panel keeps the core visible, tablet toggle never covers a panel"
+pw resize 1920 950 >/dev/null
+load "#/board?scenario=edge-board-full&instant=1"
+wait_done >/dev/null
+val '() => { document.querySelector(".chat-toggle").click(); return "opened"; }' >/dev/null
+expect_eq "3i chat panel is open" "$(val '() => new Promise((r) => setTimeout(() => r(!!document.querySelector(".chat-drawer")), 200))')" "true"
+expect_eq "3i core is fully visible and not covered by the chat panel" "$(val '() => { const c = document.querySelector(".core-full").getBoundingClientRect(); const d = document.querySelector(".chat-drawer").getBoundingClientRect(); return c.left >= 0 && c.right <= innerWidth && c.top >= 0 && c.bottom <= innerHeight && c.right <= d.left; }')" "true"
+expect_eq "3i chat panel is about 28rem wide and starts under the top bar" "$(val '() => { const d = document.querySelector(".chat-drawer").getBoundingClientRect(); const t = document.querySelector(".topbar").getBoundingClientRect(); const rem = parseFloat(getComputedStyle(document.documentElement).fontSize); return Math.abs(d.width / rem - 28) < 1 && d.top >= t.bottom - 1; }')" "true"
+pw resize 768 1024 >/dev/null
+load "#/board?scenario=edge-board-full&instant=1"
+wait_done >/dev/null
+val '() => { window.scrollTo(0, document.documentElement.scrollHeight); return "bottom"; }' >/dev/null
+expect_eq "3i tablet toggle covers no panel at the bottom of the page" "$(val '() => new Promise((r) => setTimeout(() => { const t = document.querySelector(".chat-toggle").getBoundingClientRect(); r([...document.querySelectorAll("[data-widget-id]")].every((p) => { const q = p.getBoundingClientRect(); return q.bottom <= t.top || q.top >= t.bottom || q.right <= t.left || q.left >= t.right; })); }, 200))')" "true"
+val '() => { document.querySelector(".chat-toggle").click(); return "opened"; }' >/dev/null
+expect_eq "3i tablet chat is a bottom sheet of at most 45vh" "$(val '() => new Promise((r) => setTimeout(() => { const d = document.querySelector(".chat-drawer").getBoundingClientRect(); r(d.height <= innerHeight * 0.45 + 1 && Math.round(d.width) === innerWidth && d.bottom <= innerHeight); }, 200))')" "true"
 pw resize 1440 900 >/dev/null
 
 echo "== 4. approvals, permissions, sessions: banner and actions"
