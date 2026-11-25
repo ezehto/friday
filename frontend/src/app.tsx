@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BASE_VIEWS, loadScenarios } from "./mocks";
 import { toHash, useRoute, type Route, type View } from "./router";
 import { createStore, initialState, useStore, type AppState } from "./store";
@@ -41,12 +41,24 @@ type PageProps = {
 
 function Page(props: PageProps) {
   const [talking, setTalking] = useState(false);
+  const page = useRef<HTMLDivElement>(null);
+  // The wide chat panel starts under the top bar, whatever height the bar wraps to.
+  useLayoutEffect(() => {
+    const bar = page.current?.querySelector<HTMLElement>(".topbar");
+    if (!page.current || !bar) return;
+    const write = (): void => page.current?.style.setProperty("--topbar-h", `${bar.offsetHeight}px`);
+    write();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(write);
+    observer.observe(bar);
+    return () => observer.disconnect();
+  }, []);
   const state: AppState = talking ? { ...props.state, core: "listening" } : props.state;
   const level = talking ? PTT_LEVEL : props.level;
   return (
     <>
       <Background />
-      <div className="board-page">
+      <div ref={page} className={props.route.view === "board" ? "board-page board-page-board" : "board-page"}>
         <TopBar state={state} nowMs={props.nowMs} onNavigate={props.onNavigate} level={level} />
         <ScenarioSwitcher scenarios={SCENARIOS} current={props.current} onSelect={props.onSelect} onRestart={props.onRestart} />
         {props.route.view === "approvals" ? (

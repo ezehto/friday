@@ -4,12 +4,14 @@
   box-sizing: border-box;
 }
 
-/* Fluid root: every rem size follows it. 15px at 768px, 16px (today's size) at 1920px, capped at 1.4x (22.4px) from 3840px.
-   rem terms keep browser zoom and the user's default size working; breakpoints below stay in px because they read the viewport. */
+/* Fluid root: the tighter fit of width and height, 16px at 1920 by 950 (rem terms: the 15px floor keeps body text at 14px and the 2rem cap is 2x).
+   A 3840 by 2160 screen is a 1920 by 1080 screen drawn twice as large. The viewport terms cancel browser zoom above the floor, so zoom
+   reflows rather than enlarges once the window is wider than about 1800 CSS px; below that the floor is a plain rem and zoom scales fully.
+   Breakpoints are in em: media queries read the browser's default size, so a larger default moves them up with the layout. */
 html {
   background: var(--bg-canvas);
   color-scheme: dark;
-  font-size: min(1.4rem, max(0.9375rem, calc(0.9375rem + (100vw - 768px) / 1152), calc(1rem + (100vw - 1920px) / 300)));
+  font-size: clamp(0.9375rem, min(0.8333vw, 1.684vh), 2rem);
 }
 
 body {
@@ -81,7 +83,7 @@ p {
 /* HUD frame */
 .hud-frame {
   position: relative;
-  padding: 0 1.1rem 1.1rem;
+  padding: 0 1.1rem 0.7rem;
   background: var(--bg-panel);
   border: 1px solid var(--line-panel-border);
   box-shadow: 0 0 var(--glow-radius) color-mix(in srgb, var(--glow-color) var(--glow-strength), transparent);
@@ -100,8 +102,8 @@ p {
 .hud-header {
   display: flex;
   flex-direction: column;
-  padding: 0.55rem 0 0.7rem;
-  margin-bottom: 0.9rem;
+  padding: 0.45rem 0 0.5rem;
+  margin-bottom: 0.5rem;
   border-bottom: 1px solid var(--line-blueprint);
 }
 .hud-top { order: -1; display: flex; align-items: center; gap: 0.6rem; }
@@ -306,7 +308,7 @@ html[data-instant] .hud-frame { animation: none; }
 }
 
 /* Blocks: text and list kinds */
-.block { display: grid; gap: 0.5rem; min-width: 0; overflow-wrap: anywhere; }
+.block { display: grid; gap: 0.4rem; min-width: 0; overflow-wrap: anywhere; }
 .block ul, .block ol, .block dl { margin: 0; padding: 0; list-style: none; }
 .block-muted { color: var(--text-muted); }
 .block-empty { color: var(--text-muted); font-style: italic; }
@@ -334,7 +336,7 @@ html[data-instant] .hud-frame { animation: none; }
 /* A chip label stays on one line (a date must not split at its hyphens); one longer than the panel is cut with an ellipsis. */
 .chip > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-.fact { display: grid; grid-template-columns: minmax(6rem, 10rem) 1fr; gap: 0.75rem; padding: 0.4rem 0; border-bottom: 1px solid var(--line-blueprint); }
+.fact { display: grid; grid-template-columns: minmax(6rem, 10rem) 1fr; gap: 0.75rem; padding: 0.25rem 0; border-bottom: 1px solid var(--line-blueprint); }
 .fact dt { color: var(--text-muted); }
 .fact dd { margin: 0; }
 
@@ -348,7 +350,7 @@ html[data-instant] .hud-frame { animation: none; }
 .block-person li { display: grid; padding: 0.35rem 0; border-bottom: 1px solid var(--line-blueprint); }
 .person-name { font-weight: 600; }
 
-.block-rows li, .block-timeline li, .block-meter li { padding: 0.5rem 0; border-bottom: 1px solid var(--line-blueprint); }
+.block-rows li, .block-timeline li, .block-meter li { padding: 0.35rem 0; border-bottom: 1px solid var(--line-blueprint); }
 .row-main { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.6rem; }
 .row-main .row-meta { margin-left: auto; }
 /* A date keeps its full width beside the label, drops to its own line when it does not fit, and wraps inside itself only when longer than the row. */
@@ -388,7 +390,7 @@ html[data-instant] .hud-frame { animation: none; }
 .kanban-column li + li { margin-top: 0.4rem; }
 
 .block-chart { margin: 0; }
-.block-chart svg { display: block; width: 100%; height: auto; }
+.block-chart svg { display: block; width: 100%; height: auto; min-height: 9rem; max-height: 16rem; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.9rem; margin-top: 0.4rem; font-size: 0.8rem; color: var(--text-secondary); }
 .chart-key { display: inline-flex; align-items: center; gap: 0.35rem; }
 .chart-swatch { width: 0.6rem; height: 0.6rem; display: inline-block; }
@@ -405,7 +407,7 @@ html[data-instant] .hud-frame { animation: none; }
 
 /* Board */
 .board-page { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: 3.25rem; }
-.switcher { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.75rem 1.25rem; }
+.switcher { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 0.25rem 1.25rem; }
 .switcher-label { display: inline-flex; align-items: center; gap: 0.6rem; color: var(--text-secondary); }
 .switcher-select,
 .switcher-restart {
@@ -419,7 +421,7 @@ html[data-instant] .hud-frame { animation: none; }
 }
 .switcher-restart { font-family: var(--font-label); font-size: var(--size-label); letter-spacing: var(--tracking-label); text-transform: uppercase; cursor: pointer; }
 .switcher-restart:hover { border-color: var(--accent-primary); }
-.board { display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem 1.25rem 1.5rem; flex: 1; min-height: 0; }
+.board { display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem 1.25rem 0.5rem; flex: 1; min-height: 0; }
 .board-col { display: contents; }
 .board-item { min-width: 0; }
 /* Narrow boards and up to 6 panels: the two stacks dissolve and the items flow in board order. */
@@ -446,14 +448,14 @@ html[data-instant] .hud-frame { animation: none; }
 }
 .sg-frame-specimen { display: block; height: 16rem; }
 /* Tablet board (768 to 1099px): a narrow sticky core on the left, one widget column on the right, newest first. The page scrolls. */
-@media (min-width: 768px) and (max-width: 1099px) {
-  .board { --core-size: clamp(11rem, calc(11rem + (100vw - 768px) * 0.1), 14rem); display: grid; grid-template-columns: var(--core-size) minmax(0, 1fr); column-gap: 1rem; row-gap: 0; align-items: start; }
+@media (min-width: 48em) and (max-width: 68.7em) {
+  .board { --core-size: clamp(11rem, calc(11rem + (100vw - 768px) * 0.15), 14rem); display: grid; grid-template-columns: var(--core-size) minmax(0, 1fr); column-gap: 1rem; row-gap: 0; align-items: start; }
   .board-item { grid-column: 2; margin-bottom: 1.25rem; }
   .board-core { grid-column: 1; grid-row: 1 / span 14; position: sticky; top: 1rem; order: 0; }
   .core-full-wrap { display: block; }
-  .status-pill { white-space: normal; text-align: center; }
+  .status-pill { letter-spacing: 0.08em; }
 }
-@media (min-width: 1100px) {
+@media (min-width: 68.75em) {
   .board-page { height: 100dvh; }
   /* Fluid wide board: the root is already fluid, so these ramp only the extra: core 15rem at 1100px to 20rem at about 1900px, gap 0.75 to 1.25rem and side padding 0.5 to 1rem by 1920px; the rem caps then grow with the root. */
   .board { --core-size: clamp(15rem, calc(15rem + (100vw - 1100px) * 0.11), 20rem); --board-gap: clamp(0.75rem, calc(0.75rem + (100vw - 1100px) * 0.0105), 1.25rem); padding-inline: clamp(0.5rem, calc(0.5rem + (100vw - 1100px) * 0.0105), 1rem); }
@@ -461,11 +463,10 @@ html[data-instant] .hud-frame { animation: none; }
   .board { display: grid; grid-template-columns: minmax(0, 1fr) var(--core-size) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--board-gap); }
   /* Up to 6 panels: one narrow column per side (about 28% each), so the centre is wide. */
   .board[data-cols="1"] { grid-template-columns: minmax(18rem, 28%) minmax(var(--core-size), 1fr) minmax(18rem, 28%); }
-  /* Each side is a grid; rows share the column height, so a row is as tall as its tallest panel up to an equal share (3 rows: a third each). */
-  .board-col { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(10rem, auto); align-content: start; gap: var(--board-gap); min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px; }
-  /* A panel is as tall as its content up to its row; past that its body scrolls, so the page and the grid do not. */
-  /* clip keeps the brackets (4px out) but stops a panel that fills its row from adding scroll to the column. */
-  .board-item { display: flex; align-self: start; max-height: 100%; min-height: 0; overflow: clip; overflow-clip-margin: 6px; }
+  /* Each side scrolls on its own; the core and the top bar stay put. Panels keep their natural height, so nothing is squeezed or clipped: where the side is tall enough everything fits, otherwise it scrolls. */
+  .board-col { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: max-content; align-content: start; gap: var(--board-gap); min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px; }
+  /* clip keeps the brackets (4px out) inside the column. */
+  .board-item { display: flex; align-self: start; flex: none; min-height: 0; overflow: clip; overflow-clip-margin: 6px; }
   .board-item .widget-panel { flex: 1; display: flex; min-height: 0; }
   .board-item .hud-frame { flex: 1; display: flex; flex-direction: column; min-height: 0; }
   .board-item .hud-body { flex: 1; min-height: 0; overflow-y: auto; /* room for the focus ring, like .widget-panel */ padding: 5px; margin: -5px; }
@@ -480,12 +481,11 @@ html[data-instant] .hud-frame { animation: none; }
   .board .board-frame { display: block; grid-column: 2; grid-row: 1; margin-inline: -2px; }
 }
 /* Seven or more panels, board wide enough (zoom shrinks it): each side is two stacks side by side.
-   A stack is a flex column, so a short panel leaves no hole under it; a panel is capped at a third of the stack height
-   (less the two gaps), so 3 panels per stack, 6 per side, always fit and a stack never scrolls. */
+   A stack is a flex column of natural-height panels, so a short panel leaves no hole under it; the side scrolls only when the stacks are taller than it. */
 @container board (min-width: 91rem) {
-  .board[data-cols="2"] .board-col { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); overflow: hidden; }
-  .board[data-cols="2"] .board-stack { display: flex; flex-direction: column; gap: var(--board-gap); min-height: 0; }
-  .board[data-cols="2"] .board-item { align-self: stretch; max-height: calc((100% - 2 * var(--board-gap)) / 3); }
+  .board[data-cols="2"] .board-col { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; }
+  .board[data-cols="2"] .board-stack { display: flex; flex-direction: column; align-self: start; gap: var(--board-gap); min-height: 0; }
+  .board[data-cols="2"] .board-item { align-self: stretch; }
 }
 
 /* Top bar */
@@ -506,11 +506,10 @@ html[data-instant] .hud-frame { animation: none; }
 .topbar-status { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--text-primary); }
 .status-dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--tone-attention); }
 .topbar-clock { font-family: var(--font-label); letter-spacing: 0.08em; color: var(--text-primary); line-height: 1.55; }
-.topbar-user { padding: 0.25rem 0.7rem; border: 1px solid var(--line-panel-border); color: var(--text-secondary); }
+.topbar-user { display: inline-flex; align-items: center; min-height: var(--target-min); padding: 0 0.7rem; border: 1px solid var(--line-panel-border); color: var(--text-secondary); }
 .topbar .core-compact { display: block; flex: none; }
-@media (min-width: 1100px) {
-  .topbar .core-compact { display: none; }
-}
+/* The board draws its own full core from 768px, so the ring leaves the bar there only; every other view keeps it. */
+@media (min-width: 48em) { .board-page-board .topbar .core-compact { display: none; } }
 .topbar-btn { display: inline-flex; align-items: center; gap: 0.5rem; min-height: var(--target-min); min-width: var(--target-min); justify-content: center; padding: 0 0.6rem; border: 1px solid var(--line-panel-border); background: var(--bg-panel); color: var(--text-primary); font: inherit; cursor: pointer; }
 .topbar-btn:hover { border-color: var(--accent-primary); }
 .bell-icon { fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -519,24 +518,23 @@ html[data-instant] .hud-frame { animation: none; }
 .pop-panel { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 10; width: min(24rem, calc(100vw - 2rem)); padding: 0.75rem 1rem; background: var(--bg-raised); border: 1px solid var(--line-panel-border); box-shadow: 0 0 var(--glow-radius) color-mix(in srgb, var(--glow-color) var(--glow-strength), transparent); }
 
 /* Tablet: brand, status and tools on the first row, the tabs on a second row; the tagline hides. The board shows its core in the left column, so the small ring leaves the bar there. */
-@media (min-width: 768px) and (max-width: 1099px) {
+@media (min-width: 48em) and (max-width: 68.7em) {
   .topbar-left { display: contents; }
   .topbar-tagline { display: none; }
   .topbar-nav { order: 3; flex-basis: 100%; }
-  .topbar { gap: 0.25rem 0.75rem; padding-inline: 1rem; }
-  .topbar-centre { gap: 0.25rem 0.9rem; }
-  .topbar-status { max-width: 6.5rem; align-items: flex-start; letter-spacing: 0.06em; }
-  .topbar-status .status-dot { margin-top: 0.3rem; flex: none; }
-  .topbar-right { gap: 0.25rem 0.4rem; }
+  .topbar { gap: 0.25rem 0.5rem; padding-inline: 0.75rem; }
+  .topbar-centre { gap: 0.25rem 0.6rem; }
+  .topbar-status { white-space: nowrap; letter-spacing: 0; }
+  .topbar-centre { margin-inline: 0; }
+  .topbar-right { gap: 0.25rem 0.3rem; }
   .topbar-btn { padding: 0 0.4rem; gap: 0.35rem; }
-  .bell-count, .topbar-user { letter-spacing: 0.06em; padding-inline: 0.3rem; }
-  .board-page:has(.board) .topbar .core-compact { display: none; }
+  .bell-count, .topbar-user { letter-spacing: 0.02em; padding-inline: 0.3rem; }
 }
 
 /* From 1440 to 1699px the tagline wraps to two lines so the bar stays on one row. */
 @media (min-width: 1440px) and (max-width: 1699px) { .topbar-tagline { max-width: 7.5rem; line-height: 1.25; } }
 /* From 1100 to 1439px the bar stays on one row: the tagline hides (the name stays) and the spacing tightens. Below 1100 it wraps. */
-@media (min-width: 1100px) and (max-width: 1439px) {
+@media (min-width: 68.75em) and (max-width: 1439px) {
   .topbar { padding-inline: 0.75rem; gap: 0.5rem 0.75rem; }
   .topbar-tagline { display: none; }
   .topbar-left { gap: 0.5rem 0.75rem; }
@@ -549,7 +547,7 @@ html[data-instant] .hud-frame { animation: none; }
   .topbar-btn { padding: 0 0.4rem; gap: 0.35rem; }
 }
 /* From 1100 to 1279px the status wraps to two lines and the tabs and chips shrink a little more. */
-@media (min-width: 1100px) and (max-width: 1279px) {
+@media (min-width: 68.75em) and (max-width: 1279px) {
   .topbar-status { max-width: 6.5rem; align-items: flex-start; }
   .topbar-status .status-dot { margin-top: 0.3rem; flex: none; }
   .topbar-nav .label { font-size: max(0.625rem, 10px); letter-spacing: 0.03em; }
@@ -570,7 +568,11 @@ html[data-instant] .hud-frame { animation: none; }
 .chat > * { pointer-events: auto; }
 .chat-toggle { min-height: var(--target-min); padding: 0 1.1rem; border: 1px solid var(--line-panel-border); border-bottom: 0; background: var(--bg-panel); color: var(--text-primary); cursor: pointer; }
 .chat-toggle:hover { border-color: var(--accent-primary); }
-.chat-drawer { align-self: stretch; display: grid; gap: 0.9rem; max-height: 55dvh; overflow-y: auto; padding: 1rem 1.25rem; background: var(--bg-panel); border: 1px solid var(--line-panel-border); }
+.chat-drawer { display: grid; align-content: start; gap: 0.9rem; position: fixed; z-index: 5; right: 0; bottom: var(--target-min); left: 0; max-height: 45vh; overflow-y: auto; padding: 1rem 1.25rem; background: var(--bg-panel); border: 1px solid var(--line-panel-border); }
+/* Wide board: a side panel over the right column, full height under the top bar, so the core stays visible. Tablet: a bottom sheet (above). */
+@media (min-width: 48em) { .chat-drawer { left: auto; top: var(--topbar-h, 4.5rem); width: min(28rem, 100%); max-height: none; } }
+@media (min-width: 48em) and (max-width: 68.7em) { .chat-drawer { left: 0; top: auto; width: auto; max-height: 45vh; } }
+.sg .chat-drawer { position: static; width: auto; max-height: none; }
 .chat-log { display: grid; gap: 0.5rem; max-width: 70ch; }
 .chat-line { display: grid; gap: 0.15rem; overflow-wrap: anywhere; }
 .chat-who { color: var(--text-muted); }
@@ -601,7 +603,7 @@ html[data-instant] .hud-frame { animation: none; }
 .sg-menu-open { min-height: 13rem; }
 
 /* Approvals, permissions and raw fields */
-.view { flex: 1; min-height: 0; padding: 0 1.25rem 1.5rem; display: grid; gap: 1rem; align-content: start; }
+.view { flex: 1; min-height: 0; width: 100%; max-width: 120rem; margin-inline: auto; padding: 0 1.25rem 1.5rem; display: grid; gap: 1rem; align-content: start; }
 .preview-banner { position: sticky; top: 0; z-index: 2; padding: 0.5rem 0.9rem; background: var(--tone-attention-bg); border: 1px solid var(--tone-attention); color: var(--tone-attention); text-align: center; }
 .view-split { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr); align-items: start; }
 @media (min-width: 900px) { .view-split { grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr); } }
@@ -627,7 +629,7 @@ html[data-instant] .hud-frame { animation: none; }
 .raw-meta { color: var(--text-muted); font-size: 0.8125rem; }
 .raw-homoglyph { display: block; color: var(--tone-attention); font-size: 0.8125rem; }
 /* Below the board breakpoint the document scrolls, so the banner sticks to it; above, .view scrolls. */
-@media (min-width: 1100px) { .view { overflow-y: auto; } }
+@media (min-width: 68.75em) { .view { overflow-y: auto; } }
 .span-list { margin: 0; padding-left: 1.1rem; list-style: none; display: grid; gap: 0.35rem; border-left: 1px solid var(--line-blueprint); }
 .span-flat { padding-left: 0; border-left: 0; }
 .span-list:first-child { padding-left: 0; border-left: 0; }
@@ -653,7 +655,7 @@ html[data-instant] .hud-frame { animation: none; }
 /* A narrow panel stacks the label above its value. The panel body is the container, so this follows the panel, not the window. */
 .hud-body { container-type: inline-size; }
 @container (max-width: 15rem) {
-  .fact, .facts { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
+  .fact, .facts { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 
 /* Transitions between states (Task 24a). Everything here sits in no-preference blocks, so reduced
