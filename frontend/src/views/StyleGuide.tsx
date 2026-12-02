@@ -38,7 +38,7 @@ const samples = samplesJson as SampleSet;
 
 const PACKS = FIXED.styleGuide.packs;
 const PACK_TYPES: [string, string[]][] = [
-  [PACKS.core, ["stat", "chart", "table", "task_list", "progress", "daily_focus"]],
+  [PACKS.core, ["stat", "chart", "table", "task_list", "progress", "daily_focus", "facts", "note", "list", "timeline"]],
   [PACKS.projects, ["project_status", "work_timeline", "standup"]],
   [PACKS.career, ["career_progress", "learning_roadmap"]],
   [PACKS.server, ["alert", "task_queue", "claude_run"]],
@@ -163,6 +163,42 @@ function MotionSpecimen() {
   );
 }
 
+const SCALE_ROWS: [string, string, string, string][] = [
+  ["768 to 1099 px", "15 px floor", "11 to 14 rem, sticky, left column", "One widget column at natural height, page scrolls, chat is a bottom sheet (45 vh)"],
+  ["1100 px up to about 1700 px", "15 px floor", "15 to 20 rem, centred", "1 column per side up to 6 widgets, 2 from 7; each side scrolls when its panels are taller; chat is a 28 rem side panel"],
+  ["1920 by 950 px", "16 px (reference)", "20 rem", "12 widgets fit with no scroll"],
+  ["Larger", "Half a rem plus the tighter fit of width over 1920 and height over 950; 24 px at 3840 by 2160, capped at 32 px", "20 rem, grows with the root", "Same board as 1920, with more room; zoom enlarges text at every width"],
+];
+
+function ScalingSection() {
+  const [live, setLive] = useState({ w: 0, root: 0 });
+  useEffect(() => {
+    const read = () => setLive({ w: window.innerWidth, root: parseFloat(getComputedStyle(document.documentElement).fontSize) });
+    read();
+    window.addEventListener("resize", read);
+    return () => window.removeEventListener("resize", read);
+  }, []);
+  return (
+    <section className="sg-section" aria-labelledby="sg-scaling">
+      <h2 id="sg-scaling" className="sg-section-title">Breakpoints and scaling</h2>
+      <p>The root font size is half a rem plus the tighter fit of window width and height, so every rem size grows and shrinks together and body text never drops under 14 px. Layout changes at 48 em (768 px, tablet) and 68.75 em (1100 px, wide board); they are in em so a larger browser default size moves them up with the layout. The board falls back from 2 columns to 1 per side below 91 rem of board width. Browser zoom enlarges text at every width, because half the root is a plain rem.</p>
+      <p className="label" role="status">This window: {live.w} px wide, root {live.root.toFixed(1)} px</p>
+      <div className="block-table sg-scale">
+        <table>
+          <thead>
+            <tr><th scope="col">Window</th><th scope="col">Root size</th><th scope="col">Core</th><th scope="col">Board</th></tr>
+          </thead>
+          <tbody>
+            {SCALE_ROWS.map((r) => (
+              <tr key={r[0]}>{r.map((c, i) => (i === 0 ? <th key={c} scope="row">{c}</th> : <td key={c}>{c}</td>))}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
 function MotionSection() {
   const [run, setRun] = useState(0);
   return (
@@ -257,6 +293,8 @@ export function StyleGuide() {
 
         <MotionSection />
 
+        <ScalingSection />
+
         <section className="sg-section" aria-labelledby="sg-blocks">
           <h2 id="sg-blocks" className="sg-section-title">{FIXED.styleGuide.blocks}</h2>
           <div className="sg-grid">
@@ -305,6 +343,9 @@ export function StyleGuide() {
             <div className="sg-menu-open">
               <TopBar state={initialState} nowMs={SPECIMEN_NOW_MS} timeZone="UTC" onNavigate={noop} headingLevel={4} open="settings" />
             </div>
+          </HudFrame>
+          <HudFrame title={FIXED.chrome.specimens.centreFrame} kicker="Chrome" headingLevel={3}>
+            <span className="board-frame sg-frame-specimen" aria-hidden="true" />
           </HudFrame>
           <HudFrame title="Tray" kicker="Every alert kind" headingLevel={3}>
             <Tray items={TRAY_SPECIMEN} />

@@ -65,6 +65,18 @@
     },
     {
       "$ref": "focus_time.schema.json"
+    },
+    {
+      "$ref": "facts.schema.json"
+    },
+    {
+      "$ref": "note.schema.json"
+    },
+    {
+      "$ref": "list.schema.json"
+    },
+    {
+      "$ref": "timeline.schema.json"
     }
   ]
 }

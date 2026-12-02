@@ -10,6 +10,8 @@ import type { VoiceLevelSource } from "../transport/types";
 import { WidgetPanel } from "../widgets/WidgetPanel";
 
 const PANEL_MAX = 12;
+// Seven or more panels (leaving ones included, so an exit never flips it) put two columns on each side.
+const TWO_COLUMNS_AT = 7;
 // A request is in progress while the core is busy, even before request.started arrives.
 const BUSY: readonly CoreState[] = ["listening", "transcribing", "thinking", "running_tools", "speaking"];
 
@@ -64,27 +66,33 @@ function useLeaving(board: WidgetEnvelope[]): { items: WidgetEnvelope[]; leaving
 }
 
 function Column(props: { name: string; items: WidgetEnvelope[]; indexes: number[]; now: string; leaving: Set<string> }) {
+  // Two stacks per side: with 7 or more panels each stack is its own column, otherwise CSS dissolves them.
+  const stacks = [0, 1].map((s) => props.items.map((envelope, i) => ({ envelope, i })).filter(({ i }) => i % 2 === s));
   return (
     <div className={`board-col board-col-${props.name}`}>
-      {props.items.map((envelope, i) => {
-        const gone = envelope ? props.leaving.has(envelope.widget_id) : false;
-        return (
-          // order keeps board order when the columns collapse into one; --i staggers the entry.
-          <div
-            key={envelope?.widget_id ?? `bad-${props.indexes[i]}`}
-            className="board-item"
-            data-flip={envelope?.widget_id}
-            data-leaving={gone ? "" : undefined}
-            aria-hidden={gone ? true : undefined}
-            inert={gone}
-            style={{ order: props.indexes[i], "--i": props.indexes[i] } as CSSProperties}
-          >
-            <PanelBoundary>
-              <WidgetPanel envelope={envelope} now={props.now} headingLevel={2} />
-            </PanelBoundary>
-          </div>
-        );
-      })}
+      {stacks.map((stack, s) => (
+        <div key={s} className="board-stack">
+          {stack.map(({ envelope, i }) => {
+            const gone = envelope ? props.leaving.has(envelope.widget_id) : false;
+            return (
+              // order keeps board order when the stacks dissolve into one column; --i staggers the entry.
+              <div
+                key={envelope?.widget_id ?? `bad-${props.indexes[i]}`}
+                className="board-item"
+                data-flip={envelope?.widget_id}
+                data-leaving={gone ? "" : undefined}
+                aria-hidden={gone ? true : undefined}
+                inert={gone}
+                style={{ order: props.indexes[i], "--i": props.indexes[i] } as CSSProperties}
+              >
+                <PanelBoundary>
+                  <WidgetPanel envelope={envelope} now={props.now} headingLevel={2} />
+                </PanelBoundary>
+              </div>
+            );
+          })}
+        </div>
+      ))}
     </div>
   );
 }
@@ -97,7 +105,7 @@ export function Board(props: { state: AppState; now: string; level?: VoiceLevelS
   const { left, right } = splitColumns(items);
   const note = items.length > 0 ? null : state.requestOpen || BUSY.includes(state.core) ? FIXED.loadingBoard : FIXED.emptyBoard;
   return (
-    <div className="board" ref={host}>
+    <div className="board" ref={host} data-cols={items.length >= TWO_COLUMNS_AT ? 2 : 1}>
       <Column name="left" items={left} indexes={left.map((_, i) => i * 2)} now={now} leaving={leaving} />
       <div className="board-core">
         <div className="core-full-wrap">
@@ -106,6 +114,7 @@ export function Board(props: { state: AppState; now: string; level?: VoiceLevelS
         <StatusPill state={state.core} />
         {note && <p className="board-note">{note}</p>}
       </div>
+      <span className="board-frame" aria-hidden="true" />
       <Column name="right" items={right} indexes={right.map((_, i) => i * 2 + 1)} now={now} leaving={leaving} />
     </div>
   );

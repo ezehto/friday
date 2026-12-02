@@ -25,6 +25,7 @@ const L2: Record<string, string> = {
   "learn-next": "What should I learn next?",
   "last-week": "What did I work on last week?",
   "plan-week": "Plan my week",
+  discussion: "Should we ship Orchard 2.4 this week?",
   "review-implementation": "Review this implementation",
   "email-summary": "Summarize my important emails",
 };

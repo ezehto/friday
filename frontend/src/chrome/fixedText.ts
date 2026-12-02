@@ -115,6 +115,7 @@ export const FIXED = {
     attach: "claude attach ",
     option: (n: number): string => `Session ${n}`,
   },
+  kickerSeparator: "//",
   tagline: "Quiet help, close at hand.",
   motionLabel: "Reduce motion",
   chartOther: "Other",
@@ -184,7 +185,8 @@ export const FIXED = {
     permissions: "Permissions",
     settings: "Settings",
     clock: "Local time",
-    specimens: { topBar: "Top bar", menuTray: "Top bar, notifications open", menuSettings: "Top bar, settings open", trayEmpty: "Tray, empty", chatClosed: "Chat line, closed", chatEmpty: "Chat line, no request", chatResult: "Chat line, preview result", ptt: "Push to talk, unpressed and pressed" },
+    status: "Status",
+    specimens: { topBar: "Top bar", centreFrame: "Centre frame", menuTray: "Top bar, notifications open", menuSettings: "Top bar, settings open", trayEmpty: "Tray, empty", chatClosed: "Chat line, closed", chatEmpty: "Chat line, no request", chatResult: "Chat line, preview result", ptt: "Push to talk, unpressed and pressed" },
   },
   chat: {
     open: "Chat",

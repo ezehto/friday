@@ -81,6 +81,23 @@ test("a removed panel stays mounted for the exit duration, then unmounts", () =>
   expect(container.querySelector('[data-widget-id="a"]')).toBeTruthy();
 });
 
+test("the column count counts a leaving panel, so it does not flip during the exit", () => {
+  vi.useFakeTimers();
+  stubMatchMedia(false);
+  stubComputed();
+  tokens["--motion-exit-duration"] = "250ms";
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `p${i}`);
+  const { container, rerender } = render(<Board state={board(ids(7))} now={NOW} />);
+  const cols = () => container.querySelector(".board")!.getAttribute("data-cols");
+  expect(cols()).toBe("2");
+  rerender(<Board state={board(ids(6))} now={NOW} />);
+  expect(container.querySelector("[data-leaving]")).toBeTruthy();
+  expect(cols()).toBe("2");
+  act(() => void vi.advanceTimersByTime(251));
+  expect(container.querySelector("[data-leaving]")).toBeNull();
+  expect(cols()).toBe("1");
+});
+
 test("under reduced motion a removed panel unmounts at once", () => {
   stubMatchMedia(true);
   stubComputed();

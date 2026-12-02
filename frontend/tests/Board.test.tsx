@@ -55,3 +55,11 @@ test("board panels use level 2 headings", () => {
   render(<Board state={withBoard([env("a")])} now={NOW} />);
   expect(screen.getByRole("heading", { level: 2, name: "Panel a" })).toBeTruthy();
 });
+
+test("data-cols is 1 for six panels and 2 for seven", () => {
+  const cols = (n: number) =>
+    render(<Board state={withBoard(Array.from({ length: n }, (_, i) => env(`w${i}`)))} now={NOW} />).container.querySelector(".board")?.getAttribute("data-cols");
+  expect(cols(0)).toBe("1");
+  expect(cols(6)).toBe("1");
+  expect(cols(7)).toBe("2");
+});
