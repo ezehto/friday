@@ -1,3 +1,5 @@
+> Note (2026-12-09): this is the owner's original scope, kept unchanged apart from this note. Later decisions superseded parts of it: section 2 (agent roster), section 4 (siblings under Friday, not layers of a stack, D2), section 5 (roadmap location, D6), section 7 (voice vendors, D10), section 13 (provider neutrality, D1, T1), section 19 (layer order) and section 20 (MVP size, T2). Email stays read-only until a separate ADR (section 12). It does not mention the separation of work and personal data (D4) or control of Claude Code sessions (D13), which were added by decision. Section by section, see [../architecture/goal-coverage.md](../architecture/goal-coverage.md).
+
 I want you to design and create a comprehensive implementation plan for building a personal **Friday AI system**.
 
 The goal is to build a personal AI assistant that becomes the central interface for managing my work, projects, productivity, software development, and career/self-improvement.

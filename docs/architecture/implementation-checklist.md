@@ -1,6 +1,6 @@
 # Implementation checklist
 
-Covers request section 19. This is a checklist, not a roadmap: what to settle and build, in dependency order, and what proves it. Current status: Milestone U (L0 to L2) is merged to `main`. L3 is next and waits for the owner's approval of this architecture set and of the Proposed changes in [index.md](index.md).
+Covers request section 19. This is a checklist, not a roadmap: what to settle and build, in dependency order, and what proves it. Current status: Milestone U (L0 to L2) is merged to `main`. L3 is next and waits for the owner's answers to the Proposed changes in [index.md](index.md).
 
 ## Before coding: decisions to finalise
 

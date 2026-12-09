@@ -4,9 +4,9 @@ This folder is Friday's architecture: what the system is, how its parts talk, wh
 
 ## Status
 
-- Architecture set: draft for the owner's approval (2026-12-02).
+- Architecture set: merged to `main` on 2026-12-03 (PR #4, commit dea7da5) and the source of truth. The Proposed changes (P1 to P23, below) and ADR-019 onward are not decided; each stays Proposed until the owner answers it.
 - Milestone U (L0 to L2, dashboard preview on mock data) is merged to `main`.
-- Next: L3 backend foundation (plan in `docs/plans/2026-11-20-friday-l3-backend-foundation.md`). It waits for the approval of this set, the owner's ratification of the answers he already gave in the L3 plan (P3, P4, P5), and answers to the other Proposed changes below. Spikes A29 (a 24-hour credentials loop) and A25 (companion socket) have not run; they are on the L3 critical path and start first.
+- Next: L3 backend foundation (plan in `docs/plans/2026-11-20-friday-l3-backend-foundation.md`). It waits for the owner's ratification of the answers he already gave in the L3 plan (P3, P4, P5) and for answers to the other Proposed changes below. Spikes A29 (a 24-hour credentials loop) and A25 (companion socket) have not run; they are on the L3 critical path and start first.
 
 ## Reading order
 
@@ -31,7 +31,41 @@ This folder is Friday's architecture: what the system is, how its parts talk, wh
 | S1 to S44 | acceptance scenarios; S-F and S-N ids are security findings |
 | PR1 to PR11 | architecture principles in [system.md](system.md) (numbered P1 to P11 in the design; renamed so they are not confused with Proposed changes) |
 | L0 to L21 | build layers; MVP is L0 to L11 |
+| G1 to G8 | the design's goals ([definitions](#goals-journeys-and-tensions)) |
+| J1 to J7 | the design's user journeys ([definitions](#goals-journeys-and-tensions)) |
+| T1 to T3 | tensions between the owner's original scope and an owner decision ([definitions](#goals-journeys-and-tensions)) |
+| request section N | a section of the 19-section architecture brief (2026-12-02), not stored in the repo |
+| goal prompt section N | section N of `docs/specs/ai-goal-prompt.md`, the owner's original scope ([coverage](goal-coverage.md)) |
 | verified (date), unverified, assumption | as in the design: checked, claimed but not checked, believed and not yet checked |
+
+## Goals, journeys and tensions
+
+Carried from the design (`docs/specs/2026-11-20-friday-design.md`). Goals and journeys come from design sections 3 and 6; tensions from "Tensions with the goal prompt" in its Requirements baseline. The journeys are short here; the design holds each in full.
+
+| Id | Meaning | Source in the design |
+|---|---|---|
+| G1 | Answer the example requests from real sources and cite the source records | section 3 |
+| G2 | Measure every lean request against the token budgets, and record the usage of full-setup runs where it is available | section 3 |
+| G3 | Make adding a module a predictable, test-gated process that needs no core change | section 3 |
+| G4 | Never execute a sensitive action unless the user approved its exact arguments | section 3 |
+| G5 | Treat all external content as data; the model never produces markup | section 3 |
+| G6 | Make every request inspectable after the fact | section 3 |
+| G7 | Grow in layers, each demonstrated and reviewed before the next starts | section 3 |
+| G8 | Keep documentation consistent: the MVP flags stale and superseded notes; from L13 a consistency check reports broken references and outdated notes, and fixes go through approved edits | section 3 |
+| J1 | Morning focus (text, MVP): "What should I focus on today?" answered from work_state, hub Handoffs and the career plan | section 6 |
+| J2 | Voice (MVP): push-to-talk request, local STT, the same path as text, one spoken sentence, nothing approvable by voice | section 6 |
+| J3 | Capture with approval (MVP): a decision note drafted as a proposal and written only after the owner's confirm on the companion page | section 6 |
+| J4 | Last week (delegation, MVP): the main agent delegates the read to the `work-historian` subagent and shows a timeline | section 6 |
+| J5 | Inspect a request (MVP): in Traces, the decision, tools, tokens, cost and latency of the last request | section 6 |
+| J6 | Handoff (MVP): a code review or task handed to Claude Code with the owner's full setup, after his confirm | section 6 |
+| J7 | A live session's permission request (MVP): shown in the Permissions view; deny there, allow in the terminal | section 6 |
+| T1 | Provider coupling (goal prompt section 13): the owner asked for no tight coupling to one provider; D1 and D12 chose the Claude Agent SDK and Claude Code. The loop sits behind `AgentRuntime`, so a second provider costs a new runtime, retuned prompts and an eval rerun | Requirements baseline, "Tensions" |
+| T2 | MVP size (goal prompt sections 20 and 28): the owner asked for the smallest useful MVP; D12 to D15 enlarged it. Milestones U and A are the smallest useful system, and milestone B completes the MVP | Requirements baseline, "Tensions" |
+| T3 | Career roadmap source (goal prompt section 5): the scope put the roadmap in the second brain or a career module; D6 makes the career-roadmap repo the source of truth, read only, with vault career notes as a second source | Requirements baseline, "Tensions" |
+
+## Coverage of the original scope
+
+[goal-coverage.md](goal-coverage.md) maps each of the 28 sections of the owner's original scope (`docs/specs/ai-goal-prompt.md`) to where this set answers it, and marks each as Aligned, Aligned with change or Deferred.
 
 ## Coverage of the requested sections
 
@@ -144,6 +178,7 @@ Requested topics that the design decided otherwise, with no change proposed: mul
 | Path | Purpose | Kept current by |
 |---|---|---|
 | `docs/architecture/index.md` | this guide: status, reading order, coverage, decision map, Proposed changes | every change to the set |
+| `docs/architecture/goal-coverage.md` | coverage of the owner's original scope, section by section | every change that moves a decision the scope names |
 | `docs/architecture/*.md` | one file per architecture topic (the coverage table) | the layer that changes the topic |
 | `docs/architecture/adr/` | ADR files and their index | a new ADR per significant decision; status changes only by the owner |
 | `docs/specs/` | the design (historical input) and the owner's original scope | not edited for new decisions |
