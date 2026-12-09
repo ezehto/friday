@@ -21,6 +21,8 @@ Push-to-talk now, free, replaceable later.
 - OpenAI Realtime
 - Browser Web Speech API
 
+The full speech-to-text, text-to-speech and realtime comparison matrices are in section 17 of the design (`docs/specs/2026-11-20-friday-design.md`), "Comparison" and the two criteria tables that follow it.
+
 ## Recommended approach
 
 Local models.

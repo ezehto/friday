@@ -11,7 +11,7 @@ The owner talks to Friday by text or push-to-talk; Friday understands, retrieves
 | Milestone | Layers | Done when | Status |
 |---|---|---|---|
 | U, dashboard preview (D28) | L0 preview foundation; L1 visual design, block renderer and core; L2 preview views and scenarios | S42 to S44 pass and the owner has judged the preview | merged to `main` |
-| A, first usable | L3 backend foundation; L4 lean core loop; L5 bridge spikes; L6 registry and approvals; L7 knowledge; L8 dashboard wiring; L9 local modules with the subagent | S1 to S11, S13 to S17, S35 to S39 and S41 pass (S6 live in 5 of 5 runs), the eval set passes, and the owner has used Friday for a week of mornings (J1) | next: L3, waiting for approval of this architecture |
+| A, first usable | L3 backend foundation; L4 lean core loop; L5 bridge spikes; L6 registry and approvals; L7 knowledge; L8 dashboard wiring; L9 local modules with the subagent | S1 to S11, S13 to S17, S35 to S39 and S41 pass (S6 live in 5 of 5 runs), the eval set passes, and the owner has used Friday for a week of mornings (J1) | next: L3, waiting for answers to the Proposed changes |
 | B, MVP complete | L10 Claude Code bridge; L11 push-to-talk voice | S12, S18 to S34 and S40 pass (S22 in `make contract`, S23 live in 5 of 5 runs), the routing category of the eval set passes, the typical lean request stays under 12,000 input tokens above baseline | planned |
 
 One layer at a time. Each layer ends with tests green in CI, a demonstration, docs updated and a review before the next starts.
@@ -44,6 +44,29 @@ One layer at a time. Each layer ends with tests green in CI, a demonstration, do
 | L21 Conversational voice | barge-in and VAD with Pipecat in the same process | L11 |
 
 Post-MVP layers are numbered in a suggested order; the "Depends on" column holds the real technical dependencies.
+
+## Mapping to the goal prompt's suggested layers
+
+The goal prompt (section 19, `docs/specs/ai-goal-prompt.md`) suggests fourteen layers, 0 to 13, and asks for a better order if one exists. Source: the design's section 29 and [index.md](index.md) (D9, D12, D28). The order and some boundaries changed; no suggested layer was dropped.
+
+| Goal prompt layer | Friday layer | Split, merged or reordered |
+|---|---|---|
+| 0 Project foundation and architecture | L0 (repo, frontend), L3 (backend) | split: the frontend foundation comes first (D28), the backend foundation adds the container image, the companion skeleton and the trace store |
+| 1 Friday core agent and orchestrator | L4 | adds the event bus, token and latency tracing, retention and trust labels on working memory |
+| 2 Tool registry and integration framework | L6 | later than suggested: the bridge spikes (L5) come first; gains the approval gate so the first write (L7) already uses it |
+| 3 Second brain and claude-mem integration | L7 | same content; writes are proposals executed by the companion |
+| 4 Basic dashboard | L0 to L2 (preview), L8 (wiring) | reordered: built first on mock data in the real schema (D28), and merged with layer 5 |
+| 5 Controlled visual widget and block system | L1 (renderer, HUD, core), L8 (server validator and recipes) | merged with layer 4 in the preview; the schema contract comes first (L0) |
+| 6 Jira and task management | split: tasks L9, Jira L14 | task state is a local source (claude-mem work_state) and ships with the projects module; Jira is external and work-scoped |
+| 7 Calendar and daily planning | split: daily focus L9, calendar L16 | daily focus works from local sources; the calendar adds a provider and approvals |
+| 8 Email | L17 | later; personal only, read-only first |
+| 9 Subagent delegation | L9 | earlier than suggested: one narrow subagent, because the MVP must prove delegation |
+| 10 Voice interface | L11 push-to-talk, L21 conversation | split: push-to-talk is in the MVP (D5); conversation waits for Pipecat |
+| 11 Coding and development assistant | L5 spikes, L10 bridge | replaced by the Claude Code bridge (D12, D13), which uses the owner's own coding setup |
+| 12 Career and self-improvement module | L9 | earlier than suggested: it reads only local sources and needs no integration |
+| 13 Advanced automation | L19 | later: it needs the event bus, a workflow engine (ADR-017), knowledge write-back and trust in the approval model |
+
+Friday layers with no counterpart in the goal prompt: L12 permission allow path (D14), L13 knowledge write-back, L15 code hosts, L18 research, L20 board extensions.
 
 ## Future (no layer yet)
 
