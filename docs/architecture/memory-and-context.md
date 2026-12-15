@@ -17,10 +17,27 @@ Covers request section 5. Friday has no long-term memory of its own. It manages 
 
 - Each request is a fresh `query()` (ADR-11). Friday owns conversation memory and does not use SDK `resume`.
 - Input order: system prompt, then one `<data source="conversation">` envelope holding the rolling summary, the task state and the last 4 turns, then the new message.
-- The summary is written after each turn by one small `query()` on `haiku` with no tools, after the response has been sent, so it stays off the latency path. The next request of the conversation waits in the queue until it is written. Its tokens are traced and counted in the request total. A summary that times out (30 s) keeps the previous summary and marks it stale.
+- The summary is written after each turn by one small `query()` on the `summary` role's model (default `haiku`, from the request's snapshot, ADR-026) with no tools, after the response has been sent, so it stays off the latency path. The next request of the conversation waits in the queue until it is written. Its tokens are traced and counted in the request total. A summary that times out (30 s) keeps the previous summary and marks it stale.
 - Task state rows (`open`, `done`, `waiting_approval`) are updated by core code from tool calls and proposals.
 - Older turns live only in the summary and the trace store.
 - Trust (built in L4): every summary, task-state row and turn stores the highest data class and the lowest trust level of what went into it. The envelope carries those labels. The conversation's data class is the highest class it ever contained, and the work-to-Personal write refusal checks that class (D11).
+
+### Context budget for a local model (L22, ADR-027)
+
+Planned. The local window is 16,384 tokens, set per request. The budget is for the largest single turn; the 12,000-token typical request is a total over all turns and does not apply here. The values are a Design call.
+
+| Item | Claude | Local |
+|---|---|---|
+| System prompt | 1,500 | 1,500 |
+| Tool schemas | 2,500 | 2,500 |
+| Summary and task state | 700 | 700 |
+| Last 4 turns | no cap today | 1,500, oldest trimmed first |
+| New message | no cap today | 500 expected |
+| Tool results | 6,000 | 4,000 |
+| Reserved output, including any thinking | provider default | 2,048 |
+| Total | | 12,748, leaving 3,636 for intermediate turns and estimate error |
+
+The estimate (characters divided by 3.5) runs before every local turn. When the prompt does not fit, tool results are trimmed first, then old turns; the system prompt and the new message are never trimmed; if it still does not fit, the request ends with "too long for the local model". A turn that ends because the output budget ran out is shown as cut off, and a tool call in it is never run.
 
 ## Integration with the Obsidian vault
 

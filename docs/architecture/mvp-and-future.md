@@ -42,8 +42,11 @@ One layer at a time. Each layer ends with tests green in CI, a demonstration, do
 | L19 Automation | morning brief, weekly review, scheduled read-only checks, reminders; the workflow engine of ADR-17 | ADR-17's trigger, L13 |
 | L20 Board extensions | custom widget, tap-to-ask, `interview_prep`, phone layout, opt-in browser notifications | L8 |
 | L21 Conversational voice | barge-in and VAD with Pipecat in the same process | L11 |
+| L22 Local models | `OllamaRuntime` (ADR-027), `ollama` compose profile, role picker, Retry on local; scheduled after L9 and before L10 | L9, the L4 contract, the L6 gate; the picker also needs P9 |
 
 Post-MVP layers are numbered in a suggested order; the "Depends on" column holds the real technical dependencies.
+
+L22 "Local models" (P31, confirmed by the owner on 2026-12-16 after spike A30): a native local-model runtime (ADR-027), its optional compose profile, the role picker and "Retry on local". It is post-MVP by scope but is built after L9 and before L10, so it sits between Milestones A and B and neither milestone's acceptance depends on it. It is planned work, not built. Its closing step is the phase 4 eval (the 20-prompt set per role on both providers, with a check of the values in structured output), and no default changes before it. Its two A30 conditions are in [implementation-checklist.md](implementation-checklist.md).
 
 ## Mapping to the goal prompt's suggested layers
 
@@ -85,7 +88,7 @@ Finance, health and fitness, home automation, news monitoring, document analysis
 - Scheduled or background automation beyond the conversation summary and trace retention.
 - Live widgets (L14); custom widget, tap-to-ask, `interview_prep`, phone layout, browser notifications (L20); `person` and `kanban` blocks in use (L14); the `quote` block; a month-grid `calendar` block.
 - Conversational voice, VAD, barge-in, paid voice providers, voice approval.
-- Model routing beyond the summary call (ADR-10).
+- Model routing beyond the summary call (ADR-10). The role-to-model resolver of ADR-026 selects a model per role but changes no default, so this exclusion stands.
 - Postgres, Redis, Celery, vector stores, OTLP export. (An earlier exclusions list also named Docker, which contradicts D19; this list leaves it out, see P7.)
 - Remote access, multi-user, mobile layout beyond basic responsiveness.
 - Approve-and-edit, automatic approval of any kind.
@@ -105,7 +108,7 @@ Finance, health and fitness, home automation, news monitoring, document analysis
 | The `schema/` contract and the closed block set | frontend and server are both generated from it; mocks are checked against it | D28; the caps and rules are in [api.md](api.md) |
 | Data-class labels on every item and on working memory | retrofitting labels means re-labelling stored data | D4, D11 |
 | Context ownership: fresh `query()` per request with Friday-owned memory, or the warm-client fallback | a redesign if A6 fails | ADR-11, A6 (decided in L4 before L6) |
-| `AgentRuntime` boundary: only `core/runtime/` imports the SDK | provider coupling (T1) | ADR-1 |
+| `AgentRuntime` boundary: only `core/runtime/` imports the SDK; the contract is provider-neutral and the execution wrapper is the tool gate | provider coupling (T1) | ADR-1, ADR-025 |
 | SQLite on a named volume, one process | storage and concurrency model | ADR-3 |
 | Public repo and synthetic fixtures | leaked real data cannot be recalled | D8 |
 | Event invariant: events carry no content and trigger no side effects | the safety of every subscriber | S-N9, ADR-16 |

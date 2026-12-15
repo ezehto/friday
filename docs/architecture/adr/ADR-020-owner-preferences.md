@@ -38,3 +38,5 @@ More than one person or device needs different preferences (a non-goal today).
 ## Note
 
 This ADR can be deferred to L8 without harm: nothing before L8 stores a preference. Trigger for deciding it: the first preference that must survive a browser change. The owner decides.
+
+Dated note (2026-12-16): the role picker accepted in P30 (layer L22) stores its mapping through this ADR's `core` settings row, so the picker needs P9. This ADR stays Proposed; the owner has not decided P9. The retry on local does not need it.

@@ -69,6 +69,7 @@ Covers request section 13. Friday is its own git repository (D6), public (D8). T
 | `api/` | `app.py`, `websec.py`, `auth.py`, `routes_*.py`, `cli_socket.py`, static login page; `ws_session.py` (L4), `ws_voice.py` (L11) | L3 onward |
 | `core/orchestrator.py` | queue, context assembly, request lifecycle | L4 |
 | `core/runtime/` | `AgentRuntime` protocol, `claude_sdk.py` (all SDK use lives here), `scripted.py`, login probe | L3, L4 |
+| `core/runtime/ollama.py` | `OllamaRuntime`: native `/api/chat` over `httpx`, Friday's own tool loop, context pre-check (ADR-027; planned) | L22 |
 | `core/registry/` | `manifest.py`, `registry.py`, `execute.py` | L6 |
 | `core/approvals/` | proposal models and service | L6 |
 | `core/widgets/` | blocks, validator, aliases, board | L8 |

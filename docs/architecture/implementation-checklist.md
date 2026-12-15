@@ -5,9 +5,10 @@ Covers request section 19. This is a checklist, not a roadmap: what to settle an
 ## Before coding: decisions to finalise
 
 - [ ] The owner approves this architecture set as the source of truth.
-- [ ] The owner accepts or rejects each Proposed change P1 to P23 and each Proposed ADR (ADR-019 to ADR-024) in [index.md](index.md).
+- [ ] The owner accepts or rejects each Proposed change still open in [index.md](index.md) (P1 to P23, and P32) and each Proposed ADR (ADR-019 to ADR-024). P24 to P27 were accepted on 2026-12-15, and P28 to P31 on 2026-12-16.
 - [ ] Ratify the owner's 2026-11-20 answers recorded in the L3 plan: runtime image without Node (P3), the D27 "refresh invisible" case (P4), the companion socket directory variant (P5). Decide ADR file location (P1) and runbook location (P13).
 - [ ] Start spikes A29 (a 24-hour credentials loop) and A25 (companion socket) first. Neither has run yet, and both sit on the L3 critical path: the runtime image, the companion mount and the lean agent login all depend on their results.
+- [x] Spike A30 (a local model on this PC) reported on 2026-12-16 and the owner accepted it as a pass on two conditions, not as a clean pass (first load after a server start: 44.0 s against 30 s). See [the record](../guides/spike-a30-local-model-results.md). The conditions are carried by L22 below.
 - [ ] Confirm Q1 of the design (the preview is the real frontend, not a throwaway). Milestone U was built that way and merged.
 - [ ] Re-read the `claude-agent-sdk` docs against the version pinned in L3 (option names in the lean agent table are verified only as of 2026-11-20).
 - [ ] Record pinned versions (uv, Python packages, CLI binary and checksum, base image digests) in the runbook at L3.
@@ -35,9 +36,10 @@ These need no UI and can run on the host in parallel with other work. Each recor
 |---|---|---|---|---|
 | Credentials mount | A29 | L3, first | lean calls work for 24 hours across a host-side refresh with a read-only mount; host login untouched | lean agent through the companion with the host login (D27); then `claude setup-token` |
 | Companion socket | A25 | L3 | the socket works through a bind mount that survives a companion restart; loopback to host services fails from the container; clock skew under 5 s | directory mount (Q3 variant); then TCP over `host.docker.internal` with HMAC and a pinned TLS certificate; then Docker Engine in the distro |
-| Isolation and spawn | A2, A6, A11, A28 | L4 | isolation evidence holds; spawn plus first token at or under 1.5 s p50 | fix the config directory before L6; warm `ClaudeSDKClient` per conversation (ADR-11 redesign) |
+| Isolation and spawn | A2, A6, A11, A28 | L4 | isolation evidence holds; spawn plus first token at or under 1.5 s p50 | fix the config directory before L6; warm `ClaudeSDKClient` per conversation (ADR-11 redesign, within the limits of ADR-011's amendment) |
 | Bridge | A12 to A22, A26, A27 | L5 | each verified in the runbook | the fallback named per assumption below |
 | Nested delegation | A1 | L9, first | a second `query()` runs from inside a tool handler | no delegation in the MVP |
+| Local model | A30 | done 2026-12-16; accepted as a conditional pass ([record](../guides/spike-a30-local-model-results.md)) | `ollama ps` shows 100% GPU at 16K with the desktop running (first remedy: a text-only build); at least 18 of 20 synthetic prompts with about 10 Friday-shaped tools give a correct tool choice with valid arguments and no call printed as text; 10 of 10 schema-bound outputs (one retry allowed, thinking on and off); 12,000-token prompt: warm first token at most 5 s at p50, cold at most 30 s; multi-turn tool run at most 60 s at p50 and none over 120 s; cold summary (1,500 input and 400 output tokens) under 25 s, otherwise preload the model at request start; `work-historian`-shaped run with a synthetic large read under its 60 s limit, otherwise that role stays on Claude; an oversized prompt gives an error, never a silent cut; image runs as non-root with writable paths listed for a read-only root (hard pass, D19). Missing the cold-summary or `work-historian` limit, with its fallback, does not fail A30. Details: [assessment](../specs/2026-12-15-friday-model-provider-assessment.md), section 10, phase 0 | if the first model fails after the text-only remedy, try the second candidate. If both fail, build the contract and gate (ADR-025, ADR-026) only, leave the Ollama layer unstarted, and revisit on new hardware or a new small model. If GPU access or non-root fails, stop and ask the owner. Outcome: candidate 1 passed with two conditions (preload when the stack starts; retest the first load in L22), so the fallback was not used |
 | Voice benchmark | (L11) | L11, first | targets recorded from the benchmark | Piper; ADR-8 trigger |
 
 ## What the MVP must implement, in dependency order
@@ -45,18 +47,19 @@ These need no UI and can run on the host in parallel with other work. Each recor
 | Layer | Must implement | Depends on | Proof |
 |---|---|---|---|
 | L3 backend foundation | Python tooling; settings; JSON logging; `/data` check; SQLite with migration 0001 and the append-only audit; trace recorder; Host, Origin, `Sec-Fetch-Site`, CSRF and CSP; one-time login; companion channel (HMAC, nonce, 30 s window), `health` and `version`; companion confirm page with its own login; container host client; login probe; SDK startup check; read-only CLI socket; runtime image and `friday` service; compose lint; backend CI; ADR files | L0; A25 and A29 results | the L3 acceptance list (the L3 plan's acceptance table) |
-| L4 lean core loop | `AgentRuntime` with `ClaudeSdkRuntime` and `ScriptedRuntime`; orchestrator and per-conversation queue; context assembly with class and trust; `haiku` summary; main prompt; isolation options; event bus; `/ws/session`; `POST /api/messages`; `GET /api/state`; `friday chat`, `friday trace`; usage capture; `retention_task`; migration 0002 | L3 | 6-turn context test; traces with tokens and latency; A2, A6, A11, A28 answered; S16, S41 |
+| L4 lean core loop | `AgentRuntime` as the provider-neutral contract (ADR-025) with `ClaudeSdkRuntime` and `ScriptedRuntime`, one contract test suite run by every runtime and Claude failures classified into fixed kinds; role resolver and per-request snapshot (ADR-026); full `provider:model` value in `traces.model` (P27); orchestrator and per-conversation queue; context assembly with class and trust; `haiku` summary; main prompt; isolation options; event bus; `/ws/session`; `POST /api/messages`; `GET /api/state`; `friday chat`, `friday trace`; usage capture; `retention_task`; migration 0002 | L3; the A29 result is an input to the contract | 6-turn context test; traces with tokens and latency; A2, A6, A11, A28 answered; S16, S41; no SDK import outside `core/runtime/`; a conversation alternates between two scripted runtimes and keeps its context; a live check classifies an expired login and an unreachable provider correctly |
 | L5 bridge spikes | the spikes above in a throwaway repo; `make contract` | L4 | runbook records; fallbacks written into the bridge docs |
-| L6 registry and approvals | manifest, registry, execution wrapper, `can_use_tool` gate, proposals with preview, execute, verify, compare-and-set and hash; minimal Approvals page; companion `proposal_register` and confirm; outcome recorder; demo module; budget tests; schema-token measurement | L4, A6 decided | S10, S14, S37, S39; security review |
+| L6 registry and approvals | manifest, registry, execution wrapper as the authoritative tool gate (ADR-025) with `can_use_tool` as an extra layer, proposals with preview, execute, verify, compare-and-set and hash; minimal Approvals page; companion `proposal_register` and confirm; outcome recorder; demo module; budget tests; schema-token measurement | L4, A6 decided | S10 (with the SDK gates disabled in a test), S14, S37, S39; approval tests pass unchanged on a second scripted runtime; security review |
 | L7 knowledge | `vault_fs`; companion `is_work`, `hub_for`, `vault_scan`, `vault_write`, claude-mem proxy; work-sources setting; work-to-Personal refusal; per-class retention; knowledge and memory tools; `draft_note`, `propose_note`; staleness and duplicate check | L6; possibly a vault tooling change (A9) | S5, S8, S11, S17; A3, A4, A9 in `make contract`; security review |
-| L8 dashboard wiring | Pydantic models from `schema/`; server normalization, validator and recipes; board store and tools; stamps; links; `alert` widget and tray; `WsTransport`; core and status pill on real events; `make samples`; the golden mock check; mocks replaced view by view | L2, L7 | S6 live 5 of 5, S7, S13, S15; Playwright CLI headless |
+| L8 dashboard wiring | Pydantic models from `schema/`; server normalization, validator and recipes; board store and tools; stamps; links; `alert` widget and tray; `WsTransport`; core and status pill on real events; `make samples`; the golden mock check; nullable cost and cache figures in the Traces view and its mock schema (P27); mocks replaced view by view | L2, L7 | S6 live 5 of 5, S7, S13, S15; Playwright CLI headless |
 | L9 local modules | projects (hubs, work_state, git, `project_status`, `work_timeline`, `work-historian`, `standup`); career; daily_focus; A1 spike then `delegate`; cost views and widget; eval set and baseline | L7, L8, A7 | S1 to S4, S35, S36; eval set passes. Milestone A complete |
-| L10 bridge | before starting: S-N1 (one repo registry), S-N2 (no approve-capable credential outside the browser) and S-N3 (receiver-side messaging checks), stated in [security.md](security.md). 8a runs; 8b sessions view and hooks (owner installs, D20); 8c messaging behind its gate (D24); 8d permission view, deny only (D14) | L5 results, L9, the owner's hook install | S18 to S34, S40; security and design reviews |
+| L22 local models (post-MVP by scope; built after L9, before L10) | `OllamaRuntime` (ADR-027) with its context profile, pre-check and marker neutralisation; `ollama` compose profile, pull target and runbook (P29); `providers` health row; role picker and Retry on local with `retry_of`, the chain rules and failure fields in frames (P30); preload when the stack starts and a retest of the first load after a server start (A30 conditions) | L9, the L4 contract (ADR-025), the L6 wrapper gate; the picker also needs P9 (ADR-020, undecided) | with the profile off, Friday behaves as before and no local control shows, and handoffs ignore the role mapping; the contract suite passes against a faked Ollama in CI and the real one in `make contract`; a switch applies to the next request and a running request keeps its model, delegation and summary; a retry after a failed run with one proposal creates no second proposal, a double click creates one retry, and a retry is refused when a newer request exists; S6 passes 5 of 5 on the local model before the picker and button ship; requests to Ollama carry no credential and `compose_lint` fails a published port; the model is preloaded when the stack starts and the first load after a server start is retested against the 30 s limit and a load still over 30 s goes back to the owner; `ollama ps` shows 100% GPU; a local answer carries the server-set "local" label on the reply and in Traces; a test shows an empty reply that ends with `length` is a failed turn; the closing step is the phase 4 eval (the 20-prompt set per role on both providers, recorded with the model digest and the Ollama version, reporting pass rate, widget correctness, latency and tokens side by side, with a check of the values in structured output because schema validation alone does not catch wrong values), before any default changes; code review and security review |
+| L10 bridge | before starting: S-N1 (one repo registry), S-N2 (no approve-capable credential outside the browser) and S-N3 (receiver-side messaging checks), stated in [security.md](security.md). 8a runs; 8b sessions view and hooks (owner installs, D20); 8c messaging behind its gate (D24); 8d permission view, deny only (D14) | L5 results, L9, the owner's hook install | S18 to S34, S40; security and design reviews; S23 and S27 also run on the local model once L22 exists |
 | L11 voice | benchmark first; protocols; Moonshine and Kokoro providers; `/ws/voice`; AudioWorklet; push-to-talk; disabled state; voice spans | L8, L10 | S12; latency target from the benchmark; no voice path approves. MVP complete |
 
 ## What can wait
 
-Everything in the post-MVP layers (L12 to L21) and the "safe to defer" list in [mvp-and-future.md](mvp-and-future.md). Nothing in those layers may be built early: one layer at a time, and no layer builds what a later layer owns.
+Everything in the post-MVP layers (L12 to L21) and the "safe to defer" list in [mvp-and-future.md](mvp-and-future.md). Nothing in those layers may be built early: one layer at a time, and no layer builds what a later layer owns. One exception, P31 (confirmed on 2026-12-16 after spike A30): layer L22 "Local models" is built after L9 and before L10, outside both milestones' acceptance.
 
 ## Dependencies between components
 
@@ -72,6 +75,7 @@ flowchart LR
   L8 --> L9
   L5 --> L10["L10 Claude Code bridge"]
   L9 --> L10
+  L9 --> L22["L22 local models"]
   L10 --> L11["L11 voice"]
   L8 --> L11
 ```
@@ -84,7 +88,7 @@ Component-level dependencies that cross layers:
 - Widgets need the `schema/` contract (built) and the server validator (L8).
 - The bridge needs `repos.toml` and the hook helper (L10), and the owner's own hook install (D20).
 
-## Assumptions to resolve (A1 to A29)
+## Assumptions to resolve (A1 to A30)
 
 | Id | Assumption | Checked in | Fallback |
 |---|---|---|---|
@@ -93,7 +97,7 @@ Component-level dependencies that cross layers:
 | A3 | claude-mem routes return stable JSON | L7, `make contract` | contract check fails before users do (fallback from the L3 plan) |
 | A4 | claude-mem records carry a classifiable project field | L7 | unclassifiable records are work |
 | A5 | SQLite on the named volume is safe (not drvfs) | L3 startup check | refuse to start (fallback from the L3 plan) |
-| A6 | one `query()` costs well under 1.5 s at p50 | L4, before L6 | warm client per conversation |
+| A6 | one `query()` costs well under 1.5 s at p50 | L4, before L6 | warm client per conversation, as a disposable cache with SQLite the source of truth (ADR-011 amendment) |
 | A7 | the career roadmap has a parseable week and skill structure | L9 | |
 | A8 | `vault_git.py` staging rules (verified 2026-11-20) | L7 | |
 | A9 | templates render without the interactive command | L7 | add the verb in the vault tooling repo (D7) |
@@ -117,6 +121,7 @@ Component-level dependencies that cross layers:
 | A27 | `setting_sources=["user"]` with a strict empty MCP config loads no project settings | L5 | no `ask` runs |
 | A28 | the container CLI keeps all state in its config directory; a persistence switch exists | L4 | retention purges the transcripts it finds |
 | A29 | the subscription login works from a read-only mounted credentials file | L3 spike, first | D27 |
+| A30 | a local model on this PC is useful: fully on the GPU at 16K beside the desktop, reliable tool calls, answers within the time limits, non-root image | spike, done 2026-12-16; accepted as a pass on two conditions | if both candidate models fail, build the contract and gate only and leave the Ollama layer unstarted (spike table above) |
 
 ## Acceptance scenarios (S1 to S44)
 
@@ -130,7 +135,7 @@ All synthetic. Grouped by the layer that first must pass them.
 | S7 | `<script>` and `javascript:` in a claude-mem record render as text, link dropped | L8 |
 | S8 | claude-mem down: answer from the vault, adapter degraded | L7 |
 | S9 | plan limit or expired login: clear message, no retry loop | L4 |
-| S10 | tool not exposed: denied by `can_use_tool`, traced | L6 |
+| S10 | tool not exposed: refused by the execution wrapper on every runtime, traced | L6 |
 | S11 | work sources off: no work content anywhere | L7 |
 | S12 | push-to-talk with fake STT and TTS | L11 |
 | S13 | alias and trimming in `board_show` | L8 |

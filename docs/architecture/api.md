@@ -15,6 +15,7 @@ Covers request section 9. One session protocol serves every interface: HTTP rout
 | CLI socket `/run/friday/cli.sock` | internal, container-local | `friday` CLI via `docker compose exec` | file mode 0600 in a 0700 directory; read-only operations only |
 | In-process event bus | internal | backend services | in-process only |
 | Model provider | external, outbound | the lean agent's CLI | the owner's subscription login |
+| `ollama` container (L22, planned) | internal, container to container | `OllamaRuntime` | internal network only; no credential, no published port (ADR-027) |
 
 ## HTTP routes
 
@@ -26,9 +27,11 @@ All state-changing routes need the session cookie, the synchronizer CSRF token, 
 | `GET /login` | static login page that reads the URL fragment | L3 |
 | `POST /api/login` | exchange the one-time login token for the session cookie; returns the CSRF token | L3 |
 | `GET /api/csrf` | the session's CSRF token after a reload | L3 |
-| `GET /api/health` | full health: `status`, `version`, `db`, `sdk_login`, `sdk_login_checked_at`, `login_expires_at`, `companion`, `claude_mem` (L7), `voice` (L11) | L3 |
+| `GET /api/health` | full health: `status`, `version`, `db`, `sdk_login`, `sdk_login_checked_at`, `login_expires_at`, `companion`, `claude_mem` (L7), `voice` (L11), `providers` (L22, a list with each provider's state) | L3 |
 | `GET /api/state` | board, pending approvals, runs, sessions and tray counts after a reconnect | L4 |
 | `POST /api/messages` | send a chat message (starts a request) | L4 |
+| Retry-on-local route (path set in L22) | retry a failed Claude request on the local model; names the failed request; owner action only, with the chain rules in [tasks-and-workflows.md](tasks-and-workflows.md) | L22 |
+| Role-mapping route (path set in L22; needs P9) | the role picker's setting; owner only; the audit row needs P19 (Proposed) | L22 |
 | `POST /api/proposals/{id}/approve`, `POST /api/proposals/{id}/reject` | container-only proposals, with `args_sha256` | L6 |
 | `POST /api/proposals/{id}/confirm-link` | returns the companion confirm URL for a host action | L6 |
 | `POST /api/permissions/{request_id}/deny` | opens the companion confirm for a deny; no allow route exists in the MVP | L10 |
@@ -46,7 +49,7 @@ Every frame is one JSON object with `v` (protocol version, 1), `type`, `id` (a s
 | Direction | `type` | Content |
 |---|---|---|
 | server to client | `event` | `name` (one of the event names below) and `data` with ids, kinds, fixed labels and the small fields a view needs, never tool content beyond what a widget already validated |
-| server to client | `error` | a code |
+| server to client | `error` | `data.code`, lowercase letters and underscores (the frame schema). From L4 the codes include the failure kinds `plan_limit`, `login_expired`, `overloaded`, `unreachable`, `model_missing` and `context_too_long` (ADR-025); per-request failure fields on `request.finished` (a fixed kind and whether a retry on local is possible) are added in L22 (P30) to `schema/frames/` and the generated types |
 | server to client | `ack` | acknowledges a client frame |
 | client to server | `hello` | resume from the last event id |
 | client to server | `ping` | keepalive |
@@ -103,7 +106,7 @@ Typed events on bounded asyncio queues (1,000 per subscriber), delivered in orde
 | `summary.written` | context service | orchestrator queue (releases the next request) |
 | `adapter.degraded`, `alert.raised` | adapters, trace thresholds, bridge | alert widget, tray, broadcaster |
 
-Invariant (S-N9): event payloads carry ids, kinds and fixed labels, never content. No subscriber starts a model request, an execution, a handoff or a send because of an event. The run-finish replier writes a fixed-format line and draws a widget; it calls no model.
+Invariant (S-N9): event payloads carry ids, kinds and fixed labels, never content. (The owner-clicked retry on local, L22, is an owner action and not an event, so this still holds.) No subscriber starts a model request, an execution, a handoff or a send because of an event. The run-finish replier writes a fixed-format line and draws a widget; it calls no model.
 
 ## Service-to-service authentication
 

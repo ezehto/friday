@@ -7,8 +7,8 @@ sensitive action needs the user's approval.
 
 **Status:** Milestone U, a React dashboard preview on synthetic mock data, is
 merged to `main`. There is no backend yet. The next step is Milestone A,
-starting with the L3 backend foundation. Milestones and layers (L0 to L21)
-are defined in the [design](docs/specs/2026-11-20-friday-design.md).
+starting with the L3 backend foundation. Milestones and layers (L0 to L22)
+are defined in the [architecture set](docs/architecture/mvp-and-future.md) (the [design](docs/specs/2026-11-20-friday-design.md) stops at L21).
 
 ## Prerequisites
 

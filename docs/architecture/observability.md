@@ -13,11 +13,11 @@ Covers request section 11. Every request must be inspectable after the fact (goa
 
 OpenTelemetry-shaped rows in SQLite (`traces`, `spans`, `payloads`, [data.md](data.md)). Span kinds: `request`, `decision`, `model_turn`, `tool_call`, `retrieval`, `subagent`, `approval`, `external_call`, `summary`, `handoff`, `claude_run`, `hook_event`, `permission_decision`. Trigger for OTLP export: wanting a second tool such as Grafana or Jaeger, or running more than one process.
 
-Inspectable per request: the incoming message, the assembled context sizes, the decision span (tools exposed, delegation chosen or not, with the reason), each model turn's usage, each tool call (input, trimmed output, size, latency, error, retry), subagent spans with their own usage, the summary call, the final response, board changes, proposals. Each full-setup run has its own trace, linked to the span of the request that proposed it.
+Inspectable per request: the incoming message, the assembled context sizes, the decision span (tools exposed, delegation chosen or not, with the reason), each model turn's usage, each tool call (input, trimmed output, size, latency, error, retry), subagent spans with their own usage, the summary call, the final response, board changes, proposals. Each full-setup run has its own trace, linked to the span of the request that proposed it. From L22 a request answered by a local model is marked with a fixed, server-set "local" label in Traces (ADR-027).
 
 ## Metrics
 
-Captured per request, per model turn (only if A2 holds), per agent and per tool call: input, output, cache read and cache write tokens; model; `total_cost_usd` (an API-equivalent estimate computed by the SDK; on the subscription nothing is billed, so it is a comparison figure); time to first token and total latency; tool result characters and estimated tokens; retrieval layer reached; tools exposed versus used; retries.
+Captured per request, per model turn (only if A2 holds), per agent and per tool call: input, output, cache read and cache write tokens; model (the full `provider:model` value, ADR-026); `total_cost_usd` (an API-equivalent estimate computed by the SDK; on the subscription nothing is billed, so it is a comparison figure; null, never 0, when a provider reports no cost or cache figure); time to first token and total latency; tool result characters and estimated tokens; retrieval layer reached; tools exposed versus used; retries.
 
 Also tracked: errors by kind; approvals (created, approved, rejected, expired, time to decide); external failures by adapter; schema tokens exposed per request; full-setup runs by mode and status with duration and usage where available; permission requests (denied in Friday, answered in the terminal, unanswered); hook messages rejected (bad secret, unknown session, rate limit).
 
@@ -40,6 +40,7 @@ Set from the L4 baseline and enforced by tests or trace alerts (Design calls in 
 | Subagent prompt / brief | 800 / 1,500 tokens | unit test / runtime check |
 | Retrieval per request | 6,000 tokens of tool results by default | runtime trim with a hint |
 | Conversation summary / task state | 400 / 300 tokens | runtime trim |
+| Local model, largest single turn (L22) | 16,384-token window; 12,748 planned | pre-check before each turn ([memory-and-context.md](memory-and-context.md)) |
 | Summary call | 1,500 input tokens | trace alert |
 | Typical request above baseline | 12,000 input tokens | eval set; per-request trace alert, not a hard stop |
 | Full-setup run | 200,000 input tokens | trace alert |
@@ -51,9 +52,9 @@ Set from the L4 baseline and enforced by tests or trace alerts (Design calls in 
 | Tool timeout | per tool from the manifest, default 10 s |
 | Read tool retry | once, with jittered backoff, only for idempotent tools |
 | Write tool retry | never automatic |
-| Model transient error | one retry after 2 s, traced |
+| Model transient error | one retry, traced: the CLI's own (`CLAUDE_CODE_MAX_RETRIES` set to 1), replacing Friday's earlier "one retry after 2 s" (ADR-025) |
 | Plan limit | no retry, clear message, no automatic switch to an API key |
-| Request wall clock | 120 s (`asyncio.timeout`); trace closed as `timeout` |
+| Request wall clock | 120 s (`asyncio.timeout`); trace closed as `timeout`; if no output had arrived, the orchestrator also records the kind `unreachable` (ADR-025) |
 | Subagent | 60 s, inside the 75 s `delegate` timeout, inside the request limit |
 | Summary call | 30 s; on timeout the previous summary stays and is marked stale |
 | `ask` run | 600 s |
@@ -70,7 +71,7 @@ Set from the L4 baseline and enforced by tests or trace alerts (Design calls in 
 | Check | Contract |
 |---|---|
 | `GET /health` | no auth; only `{"status": "ok" or "degraded", "version": "x.y.z"}`; used by the compose healthcheck |
-| `GET /api/health` | session required; `status`, `version`, `db`, `sdk_login` (`ok`, `expired`, `unknown`), `sdk_login_checked_at`, `login_expires_at` (or null if unreadable), `companion` (`ok` or `down`), `claude_mem` (from L7), `voice` (from L11) |
+| `GET /api/health` | session required; `status`, `version`, `db`, `sdk_login` (`ok`, `expired`, `unknown`), `sdk_login_checked_at`, `login_expires_at` (or null if unreadable), `companion` (`ok` or `down`), `claude_mem` (from L7), `voice` (from L11), `providers` (from L22: each provider's state, with `degraded` only when a provider that a role uses is down; a local provider configured only for retry shows its own state without degrading Friday) |
 | Login probe | `claude auth status --text` at startup and every 10 minutes, never a model call per request |
 | SDK startup check | one trivial `query()` with the full isolation options at startup, result cached and traced |
 | Companion | `health` and `version` operations; reports its Claude Code CLI version |
@@ -99,6 +100,7 @@ Local only, shown on the board as server-made `alert` widgets and in the top-bar
 |---|---|---|
 | Unit, integration, tool, prompt and tool contract, permission and approval, token budgets (static) | pytest, respx, temp dirs | yes |
 | Agent (scripted model) | `ScriptedRuntime` | yes |
+| Runtime contract | one shared suite (text, streaming, usage, `max_turns`, cancel, each failure kind) run by every runtime: `ScriptedRuntime` and `ClaudeSdkRuntime` over a faked SDK (ADR-025) | yes |
 | Companion | pytest in `tests/host`, without Docker | yes |
 | UI component | vitest and Testing Library | yes |
 | UI and end-to-end | Playwright CLI, headless | yes |

@@ -30,6 +30,7 @@ Friday holds no knowledge of its own. The vault, claude-mem and Claude Code are 
 | Browser | companion confirm page | HTTP on `127.0.0.1:8741` | Its own login, cookie, CSRF token and Origin check; a dashboard script cannot read, frame or post to it (D26) |
 | Container | companion | Unix socket bind-mounted at `/run/friday-host/host.sock` | One JSON line per request with an HMAC, a nonce and a timestamp; typed, versioned operations only ([api.md](api.md)) |
 | Container | model provider | the lean agent's CLI, outbound HTTPS | The owner's subscription login from the read-only mounted credentials file (D25, A29) |
+| Container | `ollama` container (L22, optional, planned) | HTTP on an internal network, no published port | No credential and no `Authorization` header; the service has no internet route while serving and cloud features are off (ADR-027, ADR-018 amendment) |
 | Claude Code hooks | companion | `friday-hook` to the Unix socket `hook.sock` in a 0700 directory | Nonce plus HMAC proof of the hook secret; field allowlists; never HTTP (ADR-15) |
 | Companion | claude-mem, git, vault script, Claude Code CLI | loopback HTTP, subprocess argument lists | Fixed routes and allowlisted verbs, never a shell |
 | CLI (`friday ...`) | backend | container-local Unix socket `/run/friday/cli.sock` | Read-only: reads, chat requests and the login-URL command; holds no approve-capable credential |
@@ -69,8 +70,8 @@ Carried from the design, where they are numbered P1 to P11; here they are PR1 to
 
 | Id | Principle |
 |---|---|
-| PR1 | Friday owns control, the SDK owns the loop. Tool exposure, permissions, approvals, validation and tracing are Friday code, tested without a model. |
-| PR2 | Deny by default for the lean agent: no built-in SDK tools, only tools of enabled modules, `can_use_tool` denies everything else. Full-setup runs follow the owner's own settings; Friday adds only outer controls (repo allowlist, one-click proposal per handoff, read-only tool list for `ask`, a permission view that can only pass on a human deny in the MVP). |
+| PR1 | Friday owns control, the SDK owns the loop. Tool exposure, permissions, approvals, validation and tracing are Friday code, tested without a model. Amended 2026-12-16 (ADR-027): this holds for the Claude runtime; a local model runs on Friday's own loop in `OllamaRuntime`, and control stays in Friday code. |
+| PR2 | Deny by default for the lean agent: no built-in SDK tools, only tools of enabled modules, the execution wrapper refuses everything else (ADR-025; `can_use_tool` stays as an extra layer). Full-setup runs follow the owner's own settings; Friday adds only outer controls (repo allowlist, one-click proposal per handoff, read-only tool list for `ask`, a permission view that can only pass on a human deny in the MVP). |
 | PR3 | Data, not instructions. Tool results and working memory are wrapped and labelled untrusted. Safety rests on capabilities and approvals; the prompt only helps. |
 | PR4 | References over copies. Friday stores source references and disposable derived summaries, each stamped with a source version. |
 | PR5 | Smallest context that works: layered retrieval, a measured tool set, summaries plus task state instead of full history. |
@@ -104,7 +105,7 @@ Each row names the component, where it lives in the code layout ([repository.md]
 
 ### Orchestrator agent
 
-The orchestrator receives every request (typed, spoken or CLI chat), queues it per conversation, assembles context, runs the lean agent through the `AgentRuntime` protocol (`ClaudeSdkRuntime` in production, `ScriptedRuntime` in tests), records spans and closes the request with one outcome. The lean agent decides whether to answer, delegate or hand off, under the routing table in [agents.md](agents.md). The runtime is the Claude Agent SDK (D1, ADR-1) inside a hybrid design (D12, ADR-13).
+The orchestrator receives every request (typed, spoken or CLI chat), queues it per conversation, assembles context, runs the lean agent through the `AgentRuntime` protocol (`ClaudeSdkRuntime` in production, `ScriptedRuntime` in tests, and from L22 `OllamaRuntime` for local models, ADR-027), records spans and closes the request with one outcome. The lean agent decides whether to answer, delegate or hand off, under the routing table in [agents.md](agents.md). The runtime is the Claude Agent SDK (D1, ADR-1) inside a hybrid design (D12, ADR-13).
 
 ### Subagents
 
@@ -164,7 +165,8 @@ Settings keys (from the design's L3 and L4 specification; defaults are Design ca
 | `FRIDAY_HOST_SOCKET` | `/run/friday-host/host.sock` | companion channel |
 | `FRIDAY_CLI_SOCKET` | `/run/friday/cli.sock` | read-only CLI socket |
 | `FRIDAY_VAULT_DIR`, `FRIDAY_CAREER_DIR` | `/vault`, `/career` | read-only mounts |
-| `FRIDAY_MODEL_MAIN`, `FRIDAY_MODEL_SUMMARY` | `sonnet`, `haiku` | ADR-10 |
+| `FRIDAY_OLLAMA_URL`, `FRIDAY_MODEL_LOCAL` | empty, empty | L22, planned: an empty URL means the local provider does not exist (no health row, no picker, no retry button); `FRIDAY_MODEL_LOCAL` is the model that "Retry on local" uses (ADR-027) |
+| `FRIDAY_MODEL_MAIN`, `FRIDAY_MODEL_SUMMARY` | `sonnet`, `haiku` | ADR-10; the value is `provider:model`; a value with no colon means Claude, and a colon needs a known, enabled provider (ADR-026) |
 | `FRIDAY_REQUEST_TIMEOUT_S`, `FRIDAY_SUMMARY_TIMEOUT_S` | `120`, `30` | a summary that times out keeps the previous summary and marks it stale |
 | `FRIDAY_RETENTION_INTERVAL_S` | `3600` | `retention_task` |
 | `FRIDAY_WORK_SOURCES`, `FRIDAY_MESSAGING_ENABLED` | `true`, `false` | module settings defaults (D4, D24) |

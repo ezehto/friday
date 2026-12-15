@@ -18,7 +18,7 @@ Covers request section 7. Core code depends on small protocols; modules bring im
 | `SessionMessenger` | companion `session_send` (opt-in per session, behind its gate) | none planned |
 | `SttProvider`, `TtsProvider` | `moonshine`, `kokoro` (`piper` optional) | Pipecat pipeline (L21); paid vendors only on ADR-8's trigger |
 | `WebSource` | none | research module (L18); search provider chosen when the layer starts |
-| `AgentRuntime` | `ClaudeSdkRuntime`, `ScriptedRuntime` for tests | another model provider would be a new runtime (tension T1 below) |
+| `AgentRuntime` | `ClaudeSdkRuntime`, `ScriptedRuntime` for tests; `OllamaRuntime` from L22 (planned, ADR-027) | another model provider would be a new runtime behind the provider-neutral contract of ADR-025 (tension T1 below) |
 
 Common rules:
 
@@ -74,8 +74,8 @@ flowchart LR
 ### Claude and LLM providers
 
 - Lean agent: Claude Agent SDK for Python with the subscription login (D1, ADR-1), through the owner's credentials file mounted read-only (D25). Exit path: setting `ANTHROPIC_API_KEY` switches the same code to pay-per-token billing, nothing else changes (verified 2026-11-20 from SDK docs). If A29 shows refresh needs write access, the lean agent runs through the companion with the host login (D27).
-- Models: `sonnet` main loop and subagents, `haiku` summary call only (ADR-10).
-- Provider coupling (tension T1 with the owner's original scope): the lean loop sits behind `AgentRuntime` in `core/runtime/`; tools, approvals, widgets, memory, tracing and modules never import the SDK. A second provider would cost a new `AgentRuntime` that maps tool calls, streaming, usage and isolation, retuned prompts and an eval rerun. The bridge has no provider-neutral form, because its purpose is the owner's Claude Code setup.
+- Models: `sonnet` main loop and subagents, `haiku` summary call only (ADR-10). Local models (L22) serve only Friday's own agents, and no default changes without the eval (ADR-026).
+- Provider coupling (tension T1 with the owner's original scope): the lean loop sits behind `AgentRuntime` in `core/runtime/`; tools, approvals, widgets, memory, tracing and modules never import the SDK. The contract is provider-neutral (ADR-025): a runtime takes one assembled prompt and the execution wrapper, which is also the authoritative tool gate. A second provider costs a new `AgentRuntime` that maps tool calls, streaming, usage and isolation, retuned prompts and an eval rerun. The one decided is `OllamaRuntime` (ADR-027, L22, planned): Ollama's native `/api/chat` over `httpx`, with Friday's own tool loop. Claude Code handoffs always stay on Claude. The bridge has no provider-neutral form, because its purpose is the owner's Claude Code setup.
 - Rejected: a thin shell around full Claude Code for every request, a raw Messages API loop (needs API billing), LangGraph or another agent framework (DECIDED, ADR-1).
 
 ### Claude Code bridge (MVP, L10)

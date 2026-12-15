@@ -84,6 +84,10 @@ Origin column: "L3 plan" means the exact columns of the L3 plan's `0001_init.sql
 
 Span kinds: `request`, `decision`, `model_turn`, `tool_call`, `retrieval`, `subagent`, `approval`, `external_call`, `summary`, `handoff`, `claude_run`, `hook_event`, `permission_decision`.
 
+Meaning of `traces.model` and the figures (P27, ADR-026; no new column): `model` and the model span attributes hold the full `provider:model` value, and a value with no colon means Claude, so the migration 0001 values stay valid. `cost_usd` and the cache token columns are NULL when a provider reports no such figure, never 0. The Traces view and its mock schema accept null for them in L8.
+
+Planned for L22 (P30): the retry stores `retry_of` on the request's record, unique among retries that have not failed. Which table holds it is settled when the L22 plan is written.
+
 ### Migration 0002 (L4, columns from the design)
 
 | Table | Columns | Origin |

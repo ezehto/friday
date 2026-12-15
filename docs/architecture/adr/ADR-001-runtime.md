@@ -1,6 +1,6 @@
 # ADR-001 Runtime
 
-- Status: Accepted (carried from the approved design, revision 8, 2026-11-20)
+- Status: Accepted (carried from the approved design, revision 8, 2026-11-20; amended 2026-12-15 and 2026-12-16, see Amendment)
 - Origin: DECIDED by the owner (D1). Since D12 this ADR covers the lean agent; ADR-13 covers the hybrid split.
 - Design id: ADR-1
 
@@ -34,3 +34,11 @@ Depends on a CLI subprocess and on headless flags without a stability guarantee.
 ## When to revisit
 
 The SDK drops subscription login, `--bare` becomes the default and breaks it, plan limits block daily work, or Friday is shared with anyone else. Then set `ANTHROPIC_API_KEY`.
+
+## Amendment (2026-12-15)
+
+The decision above is unchanged: D1 stands and the loop stays on the Claude Agent SDK. Owner decision of 2026-12-15 (P24, [ADR-025](ADR-025-provider-neutral-runtime-contract.md)): `ClaudeSdkRuntime` sits behind a provider-neutral `AgentRuntime` contract, and the SDK's own tool gates (`tools=[]`, `allowed_tools`, `can_use_tool`) become extra layers behind the execution wrapper. The result of spike A29 is an input to the L4 contract: if D27 moves the Claude loop to a host process, `ClaudeSdkRuntime` becomes a client of it. A second runtime is not decided here (P28, Proposed).
+
+## Amendment (2026-12-16)
+
+D1 is amended by the owner's acceptance of P28 ([ADR-027](ADR-027-native-ollama-runtime.md)). The Claude loop stays on the Claude Agent SDK as decided above. A local model, if used, runs on Friday's own loop in a separate `OllamaRuntime`. Friday does not point the Claude CLI at another endpoint. This closes the open point in the 2026-12-15 amendment ("a second runtime is not decided").

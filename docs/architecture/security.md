@@ -45,7 +45,7 @@ Single user (D3): there is one human principal, the owner. Authorization therefo
 ## Least privilege
 
 - Container: non-root (the owner's uid and gid), read-only root filesystem with tmpfs `/tmp`, no Docker socket, no host network, only the listed mounts. From the L3 plan, stricter than the design: tmpfs `/run/friday`, `cap_drop: [ALL]`, `no-new-privileges`.
-- Per lean request: only tools of enabled modules, deny-by-default `can_use_tool`, no built-in tools (principle PR2).
+- Per lean request: only tools of enabled modules, a deny-by-default allowlist check in the execution wrapper (ADR-025), no built-in tools (principle PR2).
 - Per handoff: `repos.toml` only, a confirmed proposal for every handoff (D23), the read-only tool list and user-only settings for `ask`, path denies for `acceptEdits`, never `bypassPermissions`, at most 2 concurrent runs.
 - Per tool: risk level, approval, data class, timeout, result cap.
 - Per agent: read and draft tools only.
@@ -65,7 +65,7 @@ No secret is baked into an image; `make check` scans the built image's history. 
 
 ## Tool and agent permissions
 
-The lean agent has three gates: only Friday tools exist (`tools=[]`, one `friday` MCP server), `allowed_tools` is the exact list, and `can_use_tool` denies anything outside the request's allowlist. Tool risk levels decide approval: `write` and `destructive` always require approval; `draft` touches only Friday's tables. Production actions (deploys, migrations, infrastructure) have no Friday tool; they happen only inside a `task` run under the owner's own permission rules, and a module that adds one must declare it `destructive`.
+The lean agent's authoritative gate is the execution wrapper (ADR-025): the orchestrator fixes the request's allowlist before the model runs, and the wrapper refuses any tool name outside it, whichever runtime called, and records the refusal in the trace. It arrives in L6; L4 exposes no tools. The Claude runtime adds three extra layers: only Friday tools exist (`tools=[]`, one `friday` MCP server), `allowed_tools` is the exact list, and `can_use_tool` denies anything outside the allowlist. The SDK does not call `can_use_tool` for tools already in `allowed_tools`, so it never sees an exposed tool and is not relied on as the gate. Tool risk levels decide approval: `write` and `destructive` always require approval; `draft` touches only Friday's tables. Production actions (deploys, migrations, infrastructure) have no Friday tool; they happen only inside a `task` run under the owner's own permission rules, and a module that adds one must declare it `destructive`.
 
 Sensitive by default: sending, deleting, updating tickets, changing calendars, production actions, modifying repositories, creating or deleting resources, writing to the vault, saving to claude-mem (from L13), starting any Claude Code run, sending a message into a live session. Denying a permission request is human-only and lives in the Permissions view.
 
@@ -111,6 +111,7 @@ The envelope and the system prompt lower the odds that injected text is followed
 - At most one handoff per request and none once a run result is in context (S23, S24).
 - Approved messages and `task` runs reach sessions that do have web tools, which is why both are confirmed on the companion page with the full text shown. A proposal made while email, web or other external content is in the conversation carries a provenance banner (S-N7).
 - The model never writes HTML, CSS or JavaScript (principle PR6).
+- A local model (L22, ADR-027) is a new network peer and may follow injected text more often (assumption, no measurement). `OllamaRuntime` neutralises chat-template markers in every input that is not the system prompt, sends no credential (a test asserts no `Authorization` header), and the service has no internet route while serving. S6 must pass 5 of 5 on the local model before the role picker and the retry button ship.
 
 Rendering next to any approve, deny or send control: every field in full, never truncated, monospace, with line and byte counts; CR, tabs, ANSI escapes, control characters, bidi overrides and zero-width characters shown as visible markers; non-ASCII flagged with a homoglyph warning; plus cwd, project, data class, permission mode and whether Friday started the session. The companion hashes the raw received bytes, never the rendering. One modal at a time, nothing reorders under the cursor, the confirm button sits away from the first button and arms after about one second.
 
@@ -173,4 +174,4 @@ From the design's security reviews, each stated here so the set stands alone:
 
 ## Security reviews per layer
 
-Security-sensitive layers get a security review in addition to code review: L6 (first side-effect path, companion confirm page), L7 (vault write path, work labelling and refusal), L10 (permission view, hook transport, handoff approvals, messaging, the companion), L12 (allow path, built code). Messaging (D24) and the permission view each stay behind a setting until their review passes.
+Security-sensitive layers get a security review in addition to code review: L6 (first side-effect path, companion confirm page), L7 (vault write path, work labelling and refusal), L10 (permission view, hook transport, handoff approvals, messaging, the companion), L12 (allow path, built code), L22 (a new network peer, untrusted content, a new state-changing route). Messaging (D24) and the permission view each stay behind a setting until their review passes.

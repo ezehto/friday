@@ -28,7 +28,7 @@ Sources: the scope itself, the design's Appendix A (`docs/specs/2026-11-20-frida
 | 10 | Visual system requirements | Aligned; the Jira pack (L14), calendar pack (L16) and `interview_prep` (L20) Deferred | [mvp-and-future.md](mvp-and-future.md), "In the MVP" (Widgets row), "Post-MVP layers" | D18 |
 | 11 | Safety and validation | Aligned | [security.md](security.md), "Trust boundaries", "Prompt and tool injection", "Tool and agent permissions" | G4, G5 |
 | 12 | Human approval | Aligned; the permission allow path (L12) Deferred; sending email stays out until its own ADR | [security.md](security.md), "Approval model (D9, D23, D26, ADR-9)"; [tasks-and-workflows.md](tasks-and-workflows.md), "Approval-required tasks"; [integrations.md](integrations.md), "Email (post-MVP, L17)" | D14, D26, ADR-009 |
-| 13 | Tool and integration architecture | Aligned with change: the runtime is coupled to the Claude Agent SDK and Claude Code, behind `AgentRuntime`; Jira (L14), code hosts (L15), calendar (L16) and email (L17) Deferred | [integrations.md](integrations.md), "Adapter approach", "Claude and LLM providers"; [technology.md](technology.md) | D1, D12, D19, T1, ADR-001 |
+| 13 | Tool and integration architecture | Aligned with change: the runtime is coupled to the Claude Agent SDK and Claude Code, behind the provider-neutral `AgentRuntime` contract (ADR-025), with a local model as a second runtime in L22 (ADR-027, planned); Jira (L14), code hosts (L15), calendar (L16) and email (L17) Deferred | [integrations.md](integrations.md), "Adapter approach", "Claude and LLM providers"; [technology.md](technology.md) | D1, D12, D19, T1, ADR-001 |
 | 14 | Agent delegation | Aligned | [agents.md](agents.md), "Subagent contract", "Direct versus delegate versus hand off" | none |
 | 15 | Observability | Aligned | [observability.md](observability.md), "Tracing", "Metrics", "Agent execution and audit logs" | G6, D17 |
 | 16 | Project location | Aligned | [repository.md](repository.md), "Top level" | D6 |
@@ -37,12 +37,12 @@ Sources: the scope itself, the design's Appendix A (`docs/specs/2026-11-20-frida
 | 19 | Suggested layers | Aligned with change: the order differs, and the layers are split and merged | [mvp-and-future.md](mvp-and-future.md), "Mapping to the goal prompt's suggested layers" | D9, D12, D28 |
 | 20 | MVP | Aligned with change: larger than the smallest useful system; milestones U and A are the smallest | [mvp-and-future.md](mvp-and-future.md), "Milestones and layers", "In the MVP" | D12 to D15, D28, T2 |
 | 21 | Technology evaluation | Aligned with change: only Claude was evaluated as the model provider | [technology.md](technology.md); [adr/ADR-001-runtime.md](adr/ADR-001-runtime.md) | D1, T1, ADR-001, ADR-002, ADR-003, ADR-004 |
-| 22 | Architecture decision records | Aligned | [adr/README.md](adr/README.md) | ADR-001 to ADR-018 Accepted; ADR-019 to ADR-024 Proposed |
+| 22 | Architecture decision records | Aligned | [adr/README.md](adr/README.md) | ADR-001 to ADR-018 and ADR-025 to ADR-027 Accepted; ADR-019 to ADR-024 Proposed |
 | 23 | Testing | Aligned | [observability.md](observability.md), "Testing levels (summary)"; [implementation-checklist.md](implementation-checklist.md), "Acceptance scenarios (S1 to S44)" | none |
 | 24 | Security | Aligned | [security.md](security.md) | D8, D11, D23 |
 | 25 | Future extensibility | Aligned | [modules.md](modules.md), "Manifest contract", "Enable, disable and replace"; [mvp-and-future.md](mvp-and-future.md), "Future (no layer yet)" | G3, ADR-005 |
 | 26 | Expected output | Aligned: the set follows the requested sections, and this table covers the scope's own section list | [index.md](index.md), "Coverage of the requested sections", "Diagrams"; this file | none |
-| 27 | Planning rules | Aligned | [implementation-checklist.md](implementation-checklist.md), "Before coding: decisions to finalise", "Assumptions to resolve (A1 to A29)" | none |
+| 27 | Planning rules | Aligned | [implementation-checklist.md](implementation-checklist.md), "Before coding: decisions to finalise", "Assumptions to resolve (A1 to A30)" | none |
 | 28 | Final goal | Aligned | [system.md](system.md), "What Friday is"; [mvp-and-future.md](mvp-and-future.md), "What the MVP proves" | T2 |
 
 ## Items the scope did not mention

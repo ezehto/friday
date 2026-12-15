@@ -60,7 +60,7 @@ Modules never call the orchestrator and the orchestrator never calls a module di
 
 1. At startup the registry reads the manifest and registers its tools, agents, widgets, workflows and settings.
 2. Per request the runtime exposes every tool of every enabled module to the lean agent as `mcp__friday__<name>` (ADR-12), and adds enabled workflow fragments to the system prompt.
-3. When the model calls a tool, the execution wrapper runs the module's handler with a context object (`ctx`) that carries the request's trace, data class, settings and adapters. The handler returns a `ToolResult`; it never touches tracing or permissions itself.
+3. When the model calls a tool, the execution wrapper first checks the name against the request's allowlist, which the orchestrator fixed before the model ran, and refuses and traces any name outside it, whichever runtime called (ADR-025). It then runs the module's handler with a context object (`ctx`) that carries the request's trace, data class, settings and adapters. The handler returns a `ToolResult`; it never touches tracing or permissions itself.
 4. Board tools (`board_show`, `board_update`, `board_remove`) render the module's widget types through its recipes.
 5. A module that needs a host capability calls an adapter, and the adapter calls a typed companion operation.
 

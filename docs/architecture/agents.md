@@ -21,18 +21,20 @@ Per request (verified 2026-11-20 from the SDK docs; re-check against the pinned 
 | `system_prompt` | Friday prompt from `prompts/main.md` (replaces the default) | owned, versioned, budget-tested (1,500 tokens) |
 | `setting_sources` | `[]` | no user or project settings, no project instruction files |
 | `cwd` | `/data/sdk-cwd`, an empty directory | no repo files around the CLI |
-| env | `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1`, `CLAUDE_CODE_DISABLE_ATTACHMENTS=1`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, `ENABLE_CLAUDEAI_MCP_SERVERS=false`, `ENABLE_TOOL_SEARCH=false`, config directory `/data/claude` (A28) | removes instruction files, skill and subagent listings, auto memory, claude.ai connectors, deferred tool loading |
+| env | `CLAUDE_CODE_DISABLE_CLAUDE_MDS=1`, `CLAUDE_CODE_DISABLE_ATTACHMENTS=1`, `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, `ENABLE_CLAUDEAI_MCP_SERVERS=false`, `ENABLE_TOOL_SEARCH=false`, `CLAUDE_CODE_MAX_RETRIES=1` (set in L4; the L3 plan's `ISOLATION_ENV` is unchanged; ADR-025), config directory `/data/claude` (A28) | removes instruction files, skill and subagent listings, auto memory, claude.ai connectors, deferred tool loading |
 | `tools` | `[]` | no Bash, Read, Write, Edit, WebFetch, no built-in agent tool |
 | `mcp_servers` | `{"friday": create_sdk_mcp_server(tools of enabled modules)}` | only Friday tools |
-| `allowed_tools` | exact `mcp__friday__<tool>` list | second gate |
-| `can_use_tool` | deny anything outside the request's allowlist | third gate |
-| `model` | `sonnet` (ADR-10) | |
+| `allowed_tools` | exact `mcp__friday__<tool>` list | extra layer behind the wrapper gate |
+| `can_use_tool` | deny anything outside the request's allowlist | extra layer; the SDK does not call it for tools already in `allowed_tools`, so it never sees an exposed tool |
+| `model` | the `main` role, default `sonnet` (ADR-10), named as `provider:model` (ADR-026) | |
 | `max_turns` | 12 | bounds runaway loops |
 | `include_partial_messages` | true | stream text to the page |
 
+The authoritative gate is not an SDK option. The execution wrapper refuses any tool outside the request's allowlist, whichever runtime called, and traces the refusal (ADR-025); it arrives in L6, and L4 exposes no tools. The options above are the Claude runtime's extra layers. The runtime sits behind the provider-neutral `AgentRuntime` contract (ADR-025), and the result of spike A29 is an input to it: if D27 applies, `ClaudeSdkRuntime` becomes a client of the host process that runs the loop.
+
 Isolation is by construction since D19: the container has its own Claude Code config directory and only the owner's credentials file is mounted (D25), so his plugins, hooks, instruction files and claude-mem capture cannot load. L4 still checks it (A11): the SDK init message, the baseline token count of an empty request, no new claude-mem observation after a request, and the transcript files under the container's config directory. If a plugin or hook still loads, L4 stops and the cause is fixed before L6.
 
-A6 is decided in L4, before L6: if CLI spawn plus first token is above 1.5 s at p50, the fallback is one warm `ClaudeSDKClient` per conversation, which is a redesign (options fixed per client, context from the client's own session history) (ADR-11).
+A6 is decided in L4, before L6: if CLI spawn plus first token is above 1.5 s at p50, the fallback is one warm `ClaudeSDKClient` per conversation, which is a redesign (options fixed per client) (ADR-11). The fallback is limited by the amendment to ADR-011: SQLite stays the source of truth, the warm client is a disposable cache rebuilt from SQLite on a model switch or a changed allowlist or prompt, and if that cannot hold, the slower start is accepted.
 
 ## Request handling steps
 
@@ -105,7 +107,7 @@ Handoff rules:
 | `name`, `purpose` | shown to the main agent in one line |
 | `prompt` | file path, budget-tested (at most 800 tokens) |
 | `tools` | subset of the owning module's read or draft tools; write and destructive tools are refused at registration |
-| `model` | default `sonnet`; `haiku` only after the eval in ADR-10 |
+| `model` | default `sonnet`, named as `provider:model` (ADR-026); `haiku` only after the eval in ADR-10 |
 | `max_turns`, `timeout_s` | defaults 8 and 60 |
 | `token_budget` | measured after the run and flagged when exceeded, not enforced during the run. Enforcement trigger: over budget in more than 10 percent of its runs over two weeks; then lower `max_turns`, then a stream watchdog that interrupts the run (A24) |
 | `output_schema` | Pydantic model; the result is validated before the main agent sees it |

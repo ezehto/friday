@@ -9,6 +9,7 @@ Covers request section 12. Friday is a single-user local app: this PC only, boun
 | Preview | `preview` compose service serving the built SPA on `127.0.0.1:8742` (`make preview`) | built (Milestone U) |
 | Frontend dev | `frontend-dev` service in `compose.dev.yaml`, Vite dev server on `127.0.0.1:5740` with file-watch polling (`make preview-local`) | built |
 | Local stack | `friday` compose service on `127.0.0.1:8740` plus `friday-host` on the host (`make up`, `make host`) | from L3 |
+| Local models | `ollama` service in an optional compose profile, internal network only | from L22, planned |
 | Backend dev | `compose.dev.yaml` overlay for `friday`: `FRIDAY_DEV=true`, source bind mount read-only, reload with polling | from L3 |
 | CI | GitHub Actions on push and pull request | frontend jobs built; backend jobs from L3 |
 
@@ -64,6 +65,21 @@ Node in the runtime image (conflict, not resolved here): the design (sections 25
 - Host locations (defaults from the design and the L3 plan, under the owner's home directory): a config directory (`~/.config/friday/`, 0700) holding `repos.toml`, `host.secret`, `hook.secret` and `secrets/` for compose secrets; a state directory (`~/.local/state/friday/`, 0700) holding `host.sock`, `hook.sock` and `host.sqlite3`; the helper at `~/.local/share/friday/bin/friday-hook`. If A25 shows only a directory mount survives a companion restart, the L3 owner answer (Q3) moves `host.sock` into a dedicated `channel/` subdirectory (P5).
 - Python venv on the Linux filesystem (`UV_PROJECT_ENVIRONMENT` under the owner's cache directory), never on the Windows drive.
 
+## The `ollama` service (L22, optional profile, planned)
+
+For local models (ADR-027, P29). It exists only in a compose profile (for example `local-models`); without the profile nothing starts, and `friday` has no `depends_on` for it, so Claude-only use never needs it. The settings below were exercised in spike A30; the full record is in the [A30 results](../guides/spike-a30-local-model-results.md).
+
+| Aspect | Rule |
+|---|---|
+| Image | pinned by digest; the digest and the model digest go in the runbook, and an upgrade reruns the contract tests and the local eval. A30 ran Ollama 0.40.22 with `qwen3.5:4b-q4_K_M` |
+| User and filesystem | non-root (D19): A30 ran it as uid 10001 with a read-only root, `cap_drop: [ALL]` and `no-new-privileges`. Writable: the models volume and a home directory for the generated key. A tmpfs `/tmp` was mounted; running without it is untested |
+| Network | internal network shared with `friday`, no internet route while serving, no `ports` entry; `compose_lint` fails a published port |
+| GPU | a GPU reservation in compose. Passthrough worked in A30 |
+| Models | a named volume, pulled by an explicit make target (name set in L22) in a one-off container that has internet access; Friday never pulls a model by itself |
+| Settings | `OLLAMA_NO_CLOUD=1`, `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_MAX_LOADED_MODELS=1`, `OLLAMA_MAX_QUEUE=8`, an 8 GB memory limit, `num_ctx` 16,384 for every role, `keep_alive` 5 minutes (the default) |
+| Start | Friday preloads the model when the local-models stack starts (an A30 condition: the first load after a server start took 44.0 s, over the 30 s limit). L22 retests that first load; suspected causes are Docker Desktop disk reads and the memory limit. The L22 plan must name what triggers the preload, choose `keep_alive` deliberately (the default of 5 minutes unloads the model again), and test the first real tool request after a server start and after a long idle gap. A first load still over 30 s goes back to the owner |
+| Acceptance | `ollama ps` shows 100% GPU; requests to Ollama carry no credential |
+
 ## Lean agent login (D25, D27, A29)
 
 The lean agent uses the owner's existing Claude Code subscription login by mounting only his credentials file, read-only, into the container's own config directory. It is never mounted read-write and no writable copy is made. The A29 spike runs first in L3: pass means lean calls work for a full day across a host-side refresh with the host login untouched. If refresh needs write access, the lean agent runs through the companion with the host login (D27); then `claude setup-token` (declined for now). The L3 plan's owner answer (Q2) applies the same fallback when the container does not see a host-side refresh (P4).
@@ -107,6 +123,7 @@ Local only: health endpoints, the Modules view (adapter and companion health), b
 | `check` | lint, types, unit tests, secret scan, compose lint, image scan (`image-scan`, which builds the image first) | L3 |
 | `test`, `image`, `image-test`, `image-scan`, `compose-lint`, `up`, `down`, `dev`, `logs`, `login`, `host` | backend build, run and checks | L3 |
 | `contract` | local-only contract and bridge contract checks | L5 |
+| model pull | explicit pull of the local model into its volume (name set in L22) | L22 |
 | `samples` | server-generated widget samples | L8 |
 | `eval` | live eval set | L9 |
 

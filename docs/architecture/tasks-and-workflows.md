@@ -149,10 +149,29 @@ Trigger for a durable queue (ADR-16): automation (L19) needs events that survive
 |---|---|
 | Tool error (adapter down) | one-line error result; the model may answer from other sources and must say what is missing; the adapter is marked degraded |
 | Tool timeout | per-tool timeout from the manifest (default 10 s); read tools retry once with jittered backoff; write tools never retry automatically |
-| Model transient error | one retry after 2 s, traced |
+| Model transient error | one retry, traced: the CLI's own, with `CLAUDE_CODE_MAX_RETRIES` set to 1, replacing Friday's earlier "one retry after 2 s" so the two do not multiply (ADR-025) |
+| Provider failure | the runtime reports one fixed kind (`plan_limit`, `login_expired`, `overloaded`, `unreachable`, `model_missing`, or `ContextTooLong`; ADR-025), so the page and the trace can tell them apart. In L4 the kind is recorded in the trace and sent as the `code` of the existing `error` frame ([api.md](api.md)); per-request failure fields stay with P30 |
 | Plan rolling limit reached | no retry; the page shows "Claude plan limit reached", with the reset time only if L3 finds the CLI reports one (unverified); no automatic switch to an API key |
 | Login expired | the request fails with "run `claude auth status --text`"; health reports the same |
-| Request wall clock | 120 s; the page shows partial output and the trace is closed as `timeout` |
+| Request wall clock | 120 s; the page shows partial output and the trace is closed as `timeout`; if no output had arrived, the orchestrator also records the kind `unreachable` (ADR-025) |
 | `max_turns` hit | return what exists, flagged in the trace |
 | Subagent invalid output or timeout | one retry with the validator's error; then the main agent continues without it |
 | Full-setup run fails or hits its limit | marked `failed` with the reason, reported by the lean agent, never retried automatically |
+
+## Retry on local (L22, P30, planned)
+
+When a Claude request ends with a failure kind (`plan_limit`, `login_expired`, `overloaded`, `unreachable`), and a local model is configured and healthy, the page shows one "Retry on local" button. Friday never switches silently. If Ollama is down or its model is missing, the page says so and does not fall back to Claude; a failed summary keeps the previous one, marked stale.
+
+The button posts to a CSRF-protected route that names the failed request. It is an owner action, so S-N9 (no event starts a model request) still holds; voice and the CLI cannot trigger it. The rules (source: assessment section 6.7):
+
+1. Allowed only for a Claude request that ended with one of the four failure kinds (this includes the 120 s timeout with no output), that is the latest request in its conversation (ignoring its own failed retries), with nothing queued or running there. Checked on the click and again when the retry leaves the queue.
+2. The new request stores `retry_of`, unique among retries that have not failed. A double click creates one retry, and a failed local attempt can be retried.
+3. The original user message is reused, not stored again. Partial text from the failed run is not stored as a turn.
+4. The whole request runs locally, including delegation and its summary. The role mapping does not change, so the next request uses the normal provider.
+5. Read tools may run again. Widgets from the failed run are closed when the retry succeeds.
+6. Proposals from earlier runs of the chain stay as they are. If the retry calls a tool that already created one, the wrapper creates nothing and returns the existing id with its real status (ADR-009 amendment). For `pending`, `executing`, `executed` and `verified` the reply states that status. For `failed`, and `unknown` if ADR-021 is accepted, the id is also returned, because the action may have partly happened; the owner checks it and asks again in a new request. For `rejected` and `expired` a new proposal may be created. Argument hashes are not used for this check, because another model words the same draft differently.
+7. The limit of one handoff per request, and the rule against handoffs after a run result, count across the chain. The retry's context lists existing proposals as server-written facts.
+
+Accepted limit: if the first run created one of two intended notes, the retry cannot create the second through the same tool, so the owner asks again. If the owner never retries, the failed user message stays in `turns` with its labels and enters context as one of the last 4 turns with a server-written "not answered" marker; the next summary covers it, and a successful retry removes the marker.
+
+A local answer carries a fixed, server-set "local" label on the reply and in Traces (ADR-027). The role picker is a separate L22 feature. It needs P9 (ADR-020), which is undecided, so the retry can be built first.
